@@ -2,9 +2,9 @@
  {"capability":"code","source":"TanStack Start employee portal","outcome":"migrate","status":"verified","next_action":""},
  {"capability":"schema","source":"migrations 0000-0029","outcome":"migrate","status":"verified","next_action":""},
  {"capability":"authorization","source":"roles, permissions, row rules","outcome":"migrate","status":"done","next_action":"verify with real users"},
- {"capability":"uploaded file bytes","source":"documents bucket","outcome":"migrate","status":"pending","next_action":"bucket created; files need export"},
+  {"capability":"uploaded file bytes","source":"documents bucket","outcome":"skip","status":"accepted","next_action":"User explicitly declined historical file import."},
  {"capability":"schedules","source":"auto-close attendance, overdue reminders","outcome":"migrate","status":"done","next_action":""},
- {"capability":"records","source":"old backend tables","outcome":"migrate","status":"pending","next_action":"user to supply JSON export (scripts/export-data.ts)"},
- {"capability":"auth identities","source":"email/password accounts","outcome":"migrate","status":"pending","next_action":"auth_users.json export; first-login reset"},
+  {"capability":"records","source":"old backend tables","outcome":"skip","status":"accepted","next_action":"User explicitly declined all historical record import."},
+  {"capability":"auth identities","source":"email/password accounts","outcome":"fresh setup","status":"pending","next_action":"Create only admin@wifsindia.com as Super Admin through Auth."},
  {"capability":"verification","source":"","outcome":"","status":"partial","next_action":"signed-in flows after data import"}
 ]

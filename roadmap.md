@@ -1,4 +1,8 @@
 # Responsive UI
+- [ ] Final database audit against original migrations; preserve empty historical records.
+- [ ] Create only admin@wifsindia.com through authentication and verify Super Admin access.
+- [ ] Activate only this account without email verification, as explicitly requested; collect its password securely.
+- [ ] Report verified objects and any remaining account/password or access checks.
 - [x] Improve shared navigation, headers, tables and dialog sizing.
 - [x] Fix existing page filters, forms and content overflow.
 - [x] Verify public pages at phone, tablet and desktop sizes without changing business logic.
