@@ -23,3 +23,4 @@
 - Customer/lead pages prime authenticated server queries; all reads and writes use caller-scoped RLS, and atomic customer-plus-lead saves use SECURITY INVOKER RPCs to prevent orphan creation on failure.
 - Mobile duplicate matching compares exact normalized digits without inferring country prefixes; customer timelines deduplicate activity IDs across visible linked leads only.
 - Business record lists exhaust stable-ordered Data API pages so summaries and duplicate detection include all visible records; lead referrals link existing profiles and use the same company/hierarchy assignment checks as owners.
+- Business staff choices use a narrow authenticated RPC with explicit company/hierarchy checks instead of employee-page read permissions; record action flags are fetched in batches through caller-scoped RLS to avoid per-record network requests.

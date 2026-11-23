@@ -23,28 +23,19 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   if (error) throw error;
   const empty = { allowed: false, customers: [], leads: [], activities: [], people: [], access: {} as Record<string, { edit: boolean; delete: boolean }>, create: false };
   if (!allowed) return empty;
-  const [customers, leads, activities, profiles, create] = await Promise.all([
+  const [customers, leads, activities, people, permissions, create] = await Promise.all([
     allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
-    allRows((from, to) => db.from("profiles").select("id,full_name,status,deleted_at").is("deleted_at", null).order("id").range(from, to)),
+    allRows((from, to) => db.rpc("wifs_business_people").order("id").range(from, to)),
+    allRows((from, to) => db.rpc("wifs_business_access").order("record_kind").order("id").range(from, to)),
     db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "create" }),
   ]);
   if (create.error) throw create.error;
   const access: Record<string, { edit: boolean; delete: boolean }> = {};
-  await Promise.all([...customers.map((row) => ({ row, kind: "customer" as const })), ...leads.map((row) => ({ row, kind: "lead" as const }))].map(async ({ row, kind }) => {
-    const checks = await Promise.all(["edit", "delete"].map((action) => kind === "customer"
-      ? db.rpc("can_access_customer", { _viewer: context.userId, _customer: row.id, _action: action })
-      : db.rpc("can_access_lead", { _viewer: context.userId, _lead: row.id, _action: action })));
-    for (const check of checks) if (check.error) throw check.error;
-    access[row.id] = { edit: !!checks[0]?.data, delete: !!checks[1]?.data };
-  }));
-  const people = (await Promise.all(profiles.map(async (person) => {
-    const [view, company] = await Promise.all([db.rpc("can_view_employee", { _viewer: context.userId, _employee: person.id }), db.rpc("in_company_scope", { _actor: context.userId, _emp: person.id })]);
-    if (view.error || company.error) throw view.error ?? company.error;
-    const inScope = person.id === context.userId || (!!view.data && !!company.data);
-    return { ...person, referrable: inScope, assignable: person.status === "active" && inScope };
-  })));
+  for (const row of permissions) {
+    access[row.id] = { edit: row.can_edit, delete: row.can_delete };
+  }
   return { allowed: true, customers, leads, activities, people, access, create: !!create.data };
 });
 

@@ -9,6 +9,7 @@
 - [x] Verify signed-in pages visually using the requested Super Admin session.
 
 # Customer Management
+- [x] Complete remaining record-level action gates and customer/lead workflow gaps without test accounts or test data.
 - [x] Reuse existing schema; complete normalized mobile matching and atomic customer-aware lead creation.
 - [x] Implement gated customer/lead directories, profiles, editors, interactions and navigation.
 - [x] Validate summaries, timelines, linkage, duplicate handling, Super Admin CRUD, anonymous denial and desktop/mobile layouts; remove temporary records.

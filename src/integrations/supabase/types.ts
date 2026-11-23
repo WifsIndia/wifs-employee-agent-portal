@@ -1842,6 +1842,25 @@ export type Database = {
         }
       }
       shares_company: { Args: { _a: string; _b: string }; Returns: boolean }
+      wifs_business_access: {
+        Args: never
+        Returns: {
+          can_delete: boolean
+          can_edit: boolean
+          id: string
+          record_kind: string
+        }[]
+      }
+      wifs_business_people: {
+        Args: never
+        Returns: {
+          assignable: boolean
+          full_name: string
+          id: string
+          referrable: boolean
+          status: Database["public"]["Enums"]["employee_status"]
+        }[]
+      }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }
       wifs_save_customer: { Args: { _payload: Json }; Returns: string }
       working_day_count: {
