@@ -1,10 +1,10 @@
 [
  {"capability":"code","source":"TanStack Start employee portal","outcome":"migrate","status":"verified","next_action":""},
  {"capability":"schema","source":"migrations 0000-0029","outcome":"migrate","status":"verified","next_action":""},
- {"capability":"authorization","source":"roles, permissions, row rules","outcome":"migrate","status":"done","next_action":"verify with real users"},
+ {"capability":"authorization","source":"roles, permissions, row rules","outcome":"migrate","status":"partial","next_action":"Super Admin reads and own profile update verified; cross-user checks not exercised because no additional accounts are allowed."},
   {"capability":"uploaded file bytes","source":"documents bucket","outcome":"skip","status":"accepted","next_action":"User explicitly declined historical file import."},
  {"capability":"schedules","source":"auto-close attendance, overdue reminders","outcome":"migrate","status":"done","next_action":""},
   {"capability":"records","source":"old backend tables","outcome":"skip","status":"accepted","next_action":"User explicitly declined all historical record import."},
-  {"capability":"auth identities","source":"email/password accounts","outcome":"fresh setup","status":"pending","next_action":"Create only admin@wifsindia.com as Super Admin through Auth."},
- {"capability":"verification","source":"","outcome":"","status":"partial","next_action":"signed-in flows after data import"}
+  {"capability":"auth identities","source":"email/password accounts","outcome":"fresh setup","status":"verified","next_action":"One admin@wifsindia.com account, matching profile and admin/super_admin roles; real password sign-in verified without email verification."},
+ {"capability":"verification","source":"Super Admin password login, dashboard, administrative pages, profile save/read-back","outcome":"fresh setup","status":"partial","next_action":"Additional employee creation intentionally untested; operational attendance requires office GPS coordinates; schedule execution with real records remains untested."}
 ]
