@@ -19,3 +19,4 @@
 - Each `attendance` row is one session (many per day, at most one open); sessions left open past midnight are closed by `auto_close_open_attendance` at that day's office end and flagged `auto_checked_out` — keeps one source for day totals and payroll.
 - Timed reminders are SQL functions run by pg_cron that insert into `notifications` with `expires_at` and a unique `reminder_key` — no duplicate notification system and no resends.
 - Attendance clients read the GPS-required flag through a narrow authenticated RPC; organization settings stay Super Admin-only to avoid exposing unrelated configuration.
+- Employee reports resolve supervisors from the RLS-scoped employee list via manager_id, avoiding fragile self-embedding and keeping names within the same visibility boundary.

@@ -60,11 +60,14 @@ function Page() {
       const [p, c, uc] = await Promise.all([
         supabase
           .from("profiles")
-          .select("id, full_name, employee_code, email, phone, designation, status, joining_date, employment_type, department:departments(name), manager:profiles!profiles_manager_id_fkey(full_name)")
+          .select("id, full_name, employee_code, email, phone, designation, status, joining_date, employment_type, manager_id, department:departments(name)")
           .order("full_name"),
         supabase.from("companies").select("id, name").order("name"),
         supabase.from("user_companies").select("user_id, company_id"),
       ]);
+      if (p.error) throw p.error;
+      if (c.error) throw c.error;
+      if (uc.error) throw uc.error;
       return { people: p.data ?? [], companies: c.data ?? [], links: uc.data ?? [] };
     },
   });
@@ -99,7 +102,7 @@ function Page() {
             .map((p) => ({
               Code: p.employee_code ?? "", Name: p.full_name, Email: p.email, Phone: p.phone ?? "",
               Department: p.department?.name ?? "", Designation: p.designation ?? "",
-              "Reports to": (Array.isArray(p.manager) ? p.manager[0]?.full_name : (p.manager as { full_name?: string } | null)?.full_name) ?? "", Companies: companiesOf(p.id),
+              "Reports to": people.find((manager) => manager.id === p.manager_id)?.full_name ?? "", Companies: companiesOf(p.id),
               Type: p.employment_type, Joined: p.joining_date ?? "", Status: p.status,
             }));
         case "attendance": {
@@ -167,11 +170,11 @@ function Page() {
   });
 
   if (!isSuper && !reportsPerm.view) return <AccessDenied />;
-  if (available.length === 0) return <AccessDenied />;
+  if (!active) return <AccessDenied />;
 
   const rows = data.data ?? [];
   const cols = rows[0] ? Object.keys(rows[0]) : [];
-  const usesDates = active!.key !== "employees";
+  const usesDates = active.key !== "employees";
 
   return (
     <div className="space-y-6">
@@ -179,7 +182,7 @@ function Page() {
 
       <div className="flex flex-wrap gap-2">
         {available.map((r) => (
-          <Button key={r.key} size="sm" variant={r.key === active!.key ? "default" : "outline"}
+          <Button key={r.key} size="sm" variant={r.key === active.key ? "default" : "outline"}
             onClick={() => { setTab(r.key); setStatus(""); }}>
             {r.label}
           </Button>
@@ -199,7 +202,7 @@ function Page() {
           <div className="flex flex-col gap-1"><Label>Company</Label>
             <select className={sel} value={company} onChange={(e) => setCompany(e.target.value)}>
               <option value="">All</option>
-              {scope.data!.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {scope.data?.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
         )}
@@ -212,28 +215,28 @@ function Page() {
         <div className="flex flex-col gap-1"><Label>Status</Label>
           <select className={sel} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All</option>
-            {active!.statuses.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ").toLowerCase()}</option>)}
+            {active.statuses.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ").toLowerCase()}</option>)}
           </select>
         </div>
         <Button variant="outline" disabled={rows.length === 0}
-          onClick={() => downloadCSV(`${active!.key}_report_${usesDates ? `${from}_${to}` : todayISO()}.csv`, rows)}>
+          onClick={() => downloadCSV(`${active.key}_report_${usesDates ? `${from}_${to}` : todayISO()}.csv`, rows)}>
           Export CSV
         </Button>
       </div>
 
-      {data.isLoading || scope.isLoading ? <Loading /> : data.error ? (
+      {data.isLoading || scope.isLoading ? <Loading /> : data.error || scope.error ? (
         <Empty>Couldn't load this report.</Empty>
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label="Records" value={rows.length} />
-            {active!.key === "attendance" && (
+            {active.key === "attendance" && (
               <StatCard label="Hours worked" value={rows.reduce((s, r) => s + Number(r["Hours"]), 0).toFixed(1)} />
             )}
-            {active!.key === "payroll" && (
+            {active.key === "payroll" && (
               <StatCard label="Total net payable" value={rows.reduce((s, r) => s + Number(r["Net payable"]), 0).toFixed(2)} />
             )}
-            {active!.key === "work" && (
+            {active.key === "work" && (
               <StatCard label="Hours logged" value={rows.reduce((s, r) => s + Number(r["Hours"] || 0), 0).toFixed(1)} />
             )}
           </div>
