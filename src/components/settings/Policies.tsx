@@ -169,7 +169,7 @@ export function RolesSection() {
               <tbody>
                 {MODULES.map(([mod, label]) => (
                   <tr key={mod}>
-                    <td className={tdCls}>{label}</td>
+                    <td className={tdCls}>{label}{mod === "business_activity" && <span className="block text-xs text-muted-foreground">Approve = assign / reassign leads. Create + Edit = record follow-ups.</span>}</td>
                     {ACTIONS.map((a) => (
                       <td key={a} className={tdCls + " text-center"}>
                         <Checkbox disabled={locked} checked={locked || !!matrix[mod]?.[a]}

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { customerInput, leadInput, leadFields, INTERACTIONS } from "./business";
+import { customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
 // histories and duplicate warnings never silently stop at the first page.
@@ -17,32 +17,45 @@ async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{
   }
 }
 
+type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
   const { data: allowed, error } = await db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "view" });
   if (error) throw error;
-  const empty = { allowed: false, customers: [], leads: [], activities: [], people: [], access: {} as Record<string, { edit: boolean; delete: boolean }>, create: false };
+  const empty = { allowed: false, customers: [], leads: [], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, assign: false, userId: context.userId };
   if (!allowed) return empty;
-  const [customers, leads, activities, people, permissions, create] = await Promise.all([
+  const [customers, leads, activities, history, people, permissions, create, assign] = await Promise.all([
     allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    allRows((from, to) => db.from("lead_history").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_people").order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_access").order("record_kind").order("id").range(from, to)),
     db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "create" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "approve" }),
   ]);
   if (create.error) throw create.error;
-  const access: Record<string, { edit: boolean; delete: boolean }> = {};
+  if (assign.error) throw assign.error;
+  const access: Record<string, Access> = {};
   for (const row of permissions) {
-    access[row.id] = { edit: row.can_edit, delete: row.can_delete };
+    access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, customers, leads, activities, people, access, create: !!create.data };
+  return { allowed: true, customers, leads, activities, history, people, access, create: !!create.data, assign: !!assign.data, userId: context.userId };
 });
 
 function saveError(message: string) {
   if (message.includes("DUPLICATE_MOBILE")) return "A visible customer has this mobile. Select them or explicitly confirm a separate customer.";
   if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
   if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose a referral within your permitted company and reporting scope.";
+  if (message.includes("ASSIGN_NOT_ALLOWED")) return "Your role is not allowed to assign or reassign this lead.";
+  if (message.includes("SAME_OWNER")) return "This employee already owns the lead.";
+  if (message.includes("LEAD_CLOSED")) return "This lead is already converted or lost. Edit the lead status first if it must be reopened.";
+  if (message.includes("NEXT_FOLLOW_UP_REQUIRED")) return "Enter the next action and next follow-up date.";
+  if (message.includes("PAST_FOLLOW_UP")) return "The next follow-up date cannot be in the past.";
+  if (message.includes("FUTURE_INTERACTION")) return "The interaction date and time cannot be in the future.";
+  if (message.includes("NOTHING_CHANGED")) return "Choose a different follow-up date or next action.";
+  if (message.includes("INVALID_FOLLOW_UP")) return "Check the interaction type, outcome and notes, then try again.";
+  if (message.includes("NOT_ALLOWED")) return "Your role is not allowed to update this lead.";
   if (message.includes("23503") || message.includes("foreign key")) return "Remove linked interactions before deleting a lead, and linked leads before deleting a customer.";
   return "Could not save. Check your permissions and the entered details, then try again.";
 }
@@ -56,15 +69,32 @@ export const createLead = createServerFn({ method: "POST" }).middleware([require
   if (result.error) throw new Error(saveError(result.error.message));
   return result.data;
 });
-export const editLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => leadFields.extend({ id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
+export const editLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => leadEditInput.parse(d)).handler(async ({ data, context }) => {
+  // Owner changes only go through reassignLead so they are confirmed, scoped, recorded and notified.
   const { id, ...fields } = data;
-  const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null }).eq("id", id).select("id");
+  const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;
 });
-export const saveActivity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ id: z.string().uuid().optional(), lead_id: z.string().uuid(), interaction_type: z.enum(INTERACTIONS), summary: z.string().trim().min(1).max(5000) }).parse(d)).handler(async ({ data, context }) => {
-  const r = data.id ? await context.supabase.from("lead_activities").update({ summary: data.summary, interaction_type: data.interaction_type }).eq("id", data.id).eq("lead_id", data.lead_id).select("id")
-    : await context.supabase.from("lead_activities").insert({ lead_id: data.lead_id, summary: data.summary, interaction_type: data.interaction_type, created_by: context.userId }).select("id");
+export const recordFollowUp = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => recordFollowUpInput.parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("wifs_record_follow_up", { _payload: data });
+  if (r.error) throw new Error(saveError(r.error.message));
+  return r.data;
+});
+export const rescheduleFollowUp = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => rescheduleInput.parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("wifs_reschedule_follow_up", { _lead: data.lead_id, _follow_up: data.next_follow_up, _next_action: data.next_action, _reason: data.reason });
+  if (r.error) throw new Error(saveError(r.error.message));
+  return r.data;
+});
+export const reassignLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => reassignInput.parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("wifs_reassign_lead", { _lead: data.lead_id, _owner: data.owner_id, _reason: data.reason });
+  if (r.error) throw new Error(saveError(r.error.message));
+  const result = r.data as { notified?: boolean } | null;
+  return { notified: !!result?.notified };
+});
+// Editing corrects the type, notes or closing notes only; outcomes and follow-up dates are frozen by the database.
+export const saveActivity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({ id: z.string().uuid(), lead_id: z.string().uuid(), interaction_type: z.enum(ALL_INTERACTIONS), summary: z.string().trim().min(1).max(5000), closing_notes: z.string().trim().max(5000).default("") }).parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from("lead_activities").update({ summary: data.summary, interaction_type: data.interaction_type, closing_notes: data.closing_notes || null }).eq("id", data.id).eq("lead_id", data.lead_id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return r.data[0]?.id;
 });

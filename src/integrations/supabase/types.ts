@@ -582,27 +582,42 @@ export type Database = {
       }
       lead_activities: {
         Row: {
+          closing_notes: string | null
           created_at: string
           created_by: string | null
           id: string
+          interaction_at: string
           interaction_type: string
           lead_id: string
+          next_action: string | null
+          next_follow_up: string | null
+          outcome: string | null
           summary: string
         }
         Insert: {
+          closing_notes?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
+          interaction_at?: string
           interaction_type?: string
           lead_id: string
+          next_action?: string | null
+          next_follow_up?: string | null
+          outcome?: string | null
           summary: string
         }
         Update: {
+          closing_notes?: string | null
           created_at?: string
           created_by?: string | null
           id?: string
+          interaction_at?: string
           interaction_type?: string
           lead_id?: string
+          next_action?: string | null
+          next_follow_up?: string | null
+          outcome?: string | null
           summary?: string
         }
         Relationships: [
@@ -622,53 +637,162 @@ export type Database = {
           },
         ]
       }
+      lead_history: {
+        Row: {
+          activity_id: string | null
+          actor_id: string | null
+          created_at: string
+          event: string
+          from_follow_up: string | null
+          from_next_action: string | null
+          from_owner_id: string | null
+          from_status: string | null
+          id: string
+          lead_id: string
+          reason: string | null
+          to_follow_up: string | null
+          to_next_action: string | null
+          to_owner_id: string | null
+          to_status: string | null
+        }
+        Insert: {
+          activity_id?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          from_follow_up?: string | null
+          from_next_action?: string | null
+          from_owner_id?: string | null
+          from_status?: string | null
+          id?: string
+          lead_id: string
+          reason?: string | null
+          to_follow_up?: string | null
+          to_next_action?: string | null
+          to_owner_id?: string | null
+          to_status?: string | null
+        }
+        Update: {
+          activity_id?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          from_follow_up?: string | null
+          from_next_action?: string | null
+          from_owner_id?: string | null
+          from_status?: string | null
+          id?: string
+          lead_id?: string
+          reason?: string | null
+          to_follow_up?: string | null
+          to_next_action?: string | null
+          to_owner_id?: string | null
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_history_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "lead_activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_history_from_owner_id_fkey"
+            columns: ["from_owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_history_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_history_to_owner_id_fkey"
+            columns: ["to_owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
+          assigned_at: string | null
+          assigned_by: string | null
           created_at: string
           created_by: string | null
           customer_id: string
           id: string
           lead_code: string
           lead_source: string | null
+          next_action: string | null
           next_follow_up: string | null
           notes: string | null
           owner_id: string
+          previous_owner_id: string | null
           product_interest: string
           referral_id: string | null
           status: string
           updated_at: string
         }
         Insert: {
+          assigned_at?: string | null
+          assigned_by?: string | null
           created_at?: string
           created_by?: string | null
           customer_id: string
           id?: string
           lead_code?: string
           lead_source?: string | null
+          next_action?: string | null
           next_follow_up?: string | null
           notes?: string | null
           owner_id: string
+          previous_owner_id?: string | null
           product_interest: string
           referral_id?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          assigned_at?: string | null
+          assigned_by?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string
           id?: string
           lead_code?: string
           lead_source?: string | null
+          next_action?: string | null
           next_follow_up?: string | null
           notes?: string | null
           owner_id?: string
+          previous_owner_id?: string | null
           product_interest?: string
           referral_id?: string | null
           status?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_created_by_fkey"
             columns: ["created_by"]
@@ -686,6 +810,13 @@ export type Database = {
           {
             foreignKeyName: "leads_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_previous_owner_id_fkey"
+            columns: ["previous_owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1817,6 +1948,7 @@ export type Database = {
           module: string
         }[]
       }
+      send_lead_follow_up_reminders: { Args: never; Returns: number }
       send_overdue_task_reminders: { Args: never; Returns: number }
       set_payroll_status: {
         Args: { _id: string; _status: string }
@@ -1845,8 +1977,10 @@ export type Database = {
       wifs_business_access: {
         Args: never
         Returns: {
+          can_assign: boolean
           can_delete: boolean
           can_edit: boolean
+          can_follow_up: boolean
           id: string
           record_kind: string
         }[]
@@ -1855,13 +1989,37 @@ export type Database = {
         Args: never
         Returns: {
           assignable: boolean
+          can_follow_up: boolean
+          department: string
+          designation: string
+          employee_code: string
           full_name: string
           id: string
+          manager_name: string
           referrable: boolean
           status: Database["public"]["Enums"]["employee_status"]
         }[]
       }
+      wifs_business_today: { Args: never; Returns: string }
+      wifs_can_own_lead: {
+        Args: { _actor: string; _owner: string }
+        Returns: boolean
+      }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }
+      wifs_reassign_lead: {
+        Args: { _lead: string; _owner: string; _reason?: string }
+        Returns: Json
+      }
+      wifs_record_follow_up: { Args: { _payload: Json }; Returns: string }
+      wifs_reschedule_follow_up: {
+        Args: {
+          _follow_up: string
+          _lead: string
+          _next_action: string
+          _reason?: string
+        }
+        Returns: string
+      }
       wifs_save_customer: { Args: { _payload: Json }; Returns: string }
       working_day_count: {
         Args: { _end: string; _location?: string; _start: string }

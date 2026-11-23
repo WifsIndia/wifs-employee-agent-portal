@@ -4,9 +4,15 @@ import type { Database } from "@/integrations/supabase/types";
 export type Customer = Database["public"]["Tables"]["customers"]["Row"];
 export type Lead = Database["public"]["Tables"]["leads"]["Row"];
 export type Activity = Database["public"]["Tables"]["lead_activities"]["Row"];
+export type LeadHistory = Database["public"]["Tables"]["lead_history"]["Row"];
 export const PRODUCTS = ["LIFE_INSURANCE", "HEALTH_INSURANCE", "MUTUAL_FUNDS"] as const;
 export const STATUSES = ["NEW", "IN_PROGRESS", "CONVERTED", "LOST"] as const;
-export const INTERACTIONS = ["CALL", "MEETING", "EMAIL", "NOTE"] as const;
+// New follow-ups use these types; NOTE remains only for interactions saved before WhatsApp/Other existed.
+export const INTERACTIONS = ["CALL", "MEETING", "WHATSAPP", "EMAIL", "OTHER"] as const;
+export const ALL_INTERACTIONS = [...INTERACTIONS, "NOTE"] as const;
+export const OUTCOMES = ["IN_PROGRESS", "CONVERTED", "LOST"] as const;
+export const OUTCOME_LABELS: Record<typeof OUTCOMES[number], string> = { IN_PROGRESS: "Still in progress", CONVERTED: "Successfully converted", LOST: "Lost" };
+export const interactionLabel = (value: string) => value === "WHATSAPP" ? "WhatsApp" : label(value);
 export const label = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 // Match exact digits only: country prefixes and different numbers are not conflated.
 export const normalizeMobile = (value: string) => value.replace(/[^0-9]/g, "");
@@ -24,11 +30,21 @@ export function customerSummary(customerId: string, leads: Lead[], activities: A
   const linked = leads.filter((l) => l.customer_id === customerId);
   const ids = new Set(linked.map((l) => l.id));
   const timeline = [...new Map(activities.filter((a) => ids.has(a.lead_id)).map((a) => [a.id, a])).values()]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+    .sort(byInteraction);
   return { total: linked.length, active: linked.filter((l) => !["CONVERTED", "LOST"].includes(l.status)).length,
-    converted: linked.filter((l) => l.status === "CONVERTED").length, lastInteraction: timeline[0]?.created_at ?? null, timeline };
+    converted: linked.filter((l) => l.status === "CONVERTED").length, lastInteraction: timeline[0] ? interactionTime(timeline[0]) : null, timeline };
 }
-export const overdue = (lead: Lead, today: string) => !!lead.next_follow_up && lead.next_follow_up < today && !["CONVERTED", "LOST"].includes(lead.status);
+export const interactionTime = (a: Activity) => a.interaction_at ?? a.created_at;
+export const byInteraction = (a: Activity, b: Activity) => interactionTime(b).localeCompare(interactionTime(a)) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id);
+export const isClosed = (lead: Lead) => lead.status === "CONVERTED" || lead.status === "LOST";
+export const overdue = (lead: Lead, today: string) => !!lead.next_follow_up && lead.next_follow_up < today && !isClosed(lead);
+export type FollowUpState = "closed" | "unscheduled" | "overdue" | "today" | "upcoming";
+export function followUpState(lead: Lead, today: string): FollowUpState {
+  if (isClosed(lead)) return "closed";
+  if (!lead.next_follow_up) return "unscheduled";
+  return lead.next_follow_up < today ? "overdue" : lead.next_follow_up === today ? "today" : "upcoming";
+}
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
 export const customerInput = z.object({
   id: z.string().uuid().optional(), full_name: z.string().trim().min(1).max(120),
   primary_mobile: z.string().trim().max(40).refine((s) => normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20, "Enter a valid mobile number"),
@@ -45,7 +61,25 @@ export const leadFields = z.object({
   product_interest: z.enum(PRODUCTS), status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
   referral_id: z.union([z.literal(""), z.string().uuid()]).default(""),
   lead_source: z.string().trim().max(200).default(""), next_follow_up: followUpInput.default(""),
+  next_action: z.string().trim().max(500).default(""),
   notes: z.string().trim().max(5000).default(""),
 });
 export const leadInput = leadFields.extend({ customer_id: z.string().uuid().optional(), customer: customerInput.omit({ id: true }).optional() })
   .refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");
+export const leadEditInput = leadFields.omit({ owner_id: true }).extend({ id: z.string().uuid() });
+export const recordFollowUpInput = z.object({
+  lead_id: z.string().uuid(), interaction_type: z.enum(INTERACTIONS), outcome: z.enum(OUTCOMES),
+  interaction_at: z.string().datetime({ offset: true }).refine((s) => Date.parse(s) <= Date.now() + 5 * 60000, "Interaction date and time cannot be in the future"),
+  summary: z.string().trim().min(1, "Enter the interaction notes").max(5000),
+  next_action: z.string().trim().max(500).default(""), next_follow_up: followUpInput.default(""),
+  closing_notes: z.string().trim().max(5000).default(""),
+}).superRefine((v, ctx) => {
+  if (v.outcome !== "IN_PROGRESS") return;
+  if (!v.next_action) ctx.addIssue({ code: "custom", path: ["next_action"], message: "Enter the next action" });
+  if (!v.next_follow_up) ctx.addIssue({ code: "custom", path: ["next_follow_up"], message: "Choose the next follow-up date" });
+});
+export const rescheduleInput = z.object({
+  lead_id: z.string().uuid(), next_follow_up: followUpInput.refine(Boolean, "Choose the new follow-up date"),
+  next_action: z.string().trim().min(1, "Enter the next action").max(500), reason: z.string().trim().max(1000).default(""),
+});
+export const reassignInput = z.object({ lead_id: z.string().uuid(), owner_id: z.string().uuid(), reason: z.string().trim().max(1000).default("") });

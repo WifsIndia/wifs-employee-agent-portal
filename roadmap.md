@@ -14,4 +14,5 @@
 - [x] Implement gated customer/lead directories, profiles, editors, interactions and navigation.
 - [x] Validate summaries, timelines, linkage, duplicate handling, Super Admin CRUD, anonymous denial and desktop/mobile layouts; remove temporary records.
 - [x] Finish remaining customer/lead save handling, complete record loading and referral selection for manual review.
+- [x] Overdue follow-up panel, follow-up outcomes, rescheduling, confirmed reassignment, owner notifications, lead history and follow-up lists.
 - [ ] Restricted signed-in access checks — manual user review only; no temporary accounts, test data or additional browser tests authorized.
