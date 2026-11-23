@@ -9,6 +9,7 @@
 - [x] Verify signed-in pages visually using the requested Super Admin session.
 
 # Customer Management
-- [ ] Add customer, lead, and lead-activity records using existing Business Activity permissions and scoped access.
-- [ ] Build customer directory/profile and customer-linked lead creation with duplicate-mobile warning.
-- [ ] Verify customer/lead rules and responsive signed-in UI where available.
+- [x] Reuse existing schema; complete normalized mobile matching and atomic customer-aware lead creation.
+- [x] Implement gated customer/lead directories, profiles, editors, interactions and navigation.
+- [x] Validate summaries, timelines, linkage, duplicate handling, Super Admin CRUD, anonymous denial and desktop/mobile layouts; remove temporary records.
+- [ ] Verify restricted signed-in employee View/Create/Edit/Delete and cross-owner visibility — awaits permission for one temporary account; existing single-account constraint prevents this check.

@@ -20,3 +20,5 @@
 - Timed reminders are SQL functions run by pg_cron that insert into `notifications` with `expires_at` and a unique `reminder_key` — no duplicate notification system and no resends.
 - Attendance clients read the GPS-required flag through a narrow authenticated RPC; organization settings stay Super Admin-only to avoid exposing unrelated configuration.
 - Employee reports resolve supervisors from the RLS-scoped employee list via manager_id, avoiding fragile self-embedding and keeping names within the same visibility boundary.
+- Customer/lead pages prime authenticated server queries; all reads and writes use caller-scoped RLS, and atomic customer-plus-lead saves use SECURITY INVOKER RPCs to prevent orphan creation on failure.
+- Mobile duplicate matching compares exact normalized digits without inferring country prefixes; customer timelines deduplicate activity IDs across visible linked leads only.

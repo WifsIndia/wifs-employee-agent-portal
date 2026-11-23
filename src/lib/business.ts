@@ -1,0 +1,42 @@
+import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Customer = Database["public"]["Tables"]["customers"]["Row"];
+export type Lead = Database["public"]["Tables"]["leads"]["Row"];
+export type Activity = Database["public"]["Tables"]["lead_activities"]["Row"];
+export const PRODUCTS = ["LIFE_INSURANCE", "HEALTH_INSURANCE", "MUTUAL_FUNDS"] as const;
+export const STATUSES = ["NEW", "IN_PROGRESS", "CONVERTED", "LOST"] as const;
+export const INTERACTIONS = ["CALL", "MEETING", "EMAIL", "NOTE"] as const;
+export const label = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+// Match exact digits only: country prefixes and different numbers are not conflated.
+export const normalizeMobile = (value: string) => value.replace(/[^0-9]/g, "");
+export const customerMatches = (customer: Customer, search: string) => {
+  const text = search.trim().toLowerCase();
+  const digits = normalizeMobile(search);
+  return !text || customer.full_name.toLowerCase().includes(text) || customer.customer_code.toLowerCase().includes(text)
+    || (!!digits && (normalizeMobile(customer.primary_mobile).includes(digits) || normalizeMobile(customer.alternate_mobile ?? "").includes(digits)));
+};
+export const duplicateCustomers = (customers: Customer[], mobile: string, excludeId?: string) => {
+  const normalized = normalizeMobile(mobile);
+  return normalized ? customers.filter((c) => c.id !== excludeId && normalizeMobile(c.primary_mobile) === normalized) : [];
+};
+export function customerSummary(customerId: string, leads: Lead[], activities: Activity[]) {
+  const linked = leads.filter((l) => l.customer_id === customerId);
+  const ids = new Set(linked.map((l) => l.id));
+  const timeline = [...new Map(activities.filter((a) => ids.has(a.lead_id)).map((a) => [a.id, a])).values()]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+  return { total: linked.length, active: linked.filter((l) => !["CONVERTED", "LOST"].includes(l.status)).length,
+    converted: linked.filter((l) => l.status === "CONVERTED").length, lastInteraction: timeline[0]?.created_at ?? null, timeline };
+}
+export const overdue = (lead: Lead, today: string) => !!lead.next_follow_up && lead.next_follow_up < today && !["CONVERTED", "LOST"].includes(lead.status);
+export const customerInput = z.object({
+  id: z.string().uuid().optional(), full_name: z.string().trim().min(1).max(120),
+  primary_mobile: z.string().trim().max(40).refine((s) => normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20, "Enter a valid mobile number"),
+  alternate_mobile: z.string().trim().max(40).default(""), email: z.union([z.literal(""), z.string().email()]).default(""),
+  city: z.string().trim().max(120).default(""), allow_duplicate: z.boolean().default(false),
+});
+export const leadInput = z.object({ customer_id: z.string().uuid().optional(), customer: customerInput.optional(),
+  product_interest: z.enum(PRODUCTS), status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
+  lead_source: z.string().trim().max(200).default(""), next_follow_up: z.string().refine((s) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s)).default(""),
+  notes: z.string().trim().max(5000).default(""),
+}).refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");

@@ -1832,6 +1832,8 @@ export type Database = {
         }
       }
       shares_company: { Args: { _a: string; _b: string }; Returns: boolean }
+      wifs_create_lead: { Args: { _payload: Json }; Returns: string }
+      wifs_save_customer: { Args: { _payload: Json }; Returns: string }
       working_day_count: {
         Args: { _end: string; _location?: string; _start: string }
         Returns: number

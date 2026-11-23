@@ -1,0 +1,6 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { businessQuery } from "@/lib/business.queries";
+import { pageHead } from "@/lib/meta";
+import { LeadsView, BusinessError, BusinessMissing } from "@/components/business/Views";
+export const Route = createFileRoute("/_authenticated/leads/")({ validateSearch: (s: Record<string, unknown>): { q?: string; status?: string; overdue?: boolean } => ({ ...(typeof s['q'] === 'string' ? { q: s['q'] } : {}), ...(typeof s['status'] === 'string' ? { status: s['status'] } : {}), ...(s['overdue'] === true ? { overdue: true } : {}) }), head: () => pageHead('Leads','WiFS insurance and mutual fund leads, owners and follow-ups.'), loader: ({ context }) => context.queryClient.ensureQueryData(businessQuery()), errorComponent: BusinessError, notFoundComponent: BusinessMissing, component: Page });
+function Page() { const { q = '', status = '', overdue = false } = Route.useSearch(); const navigate = useNavigate(); return <LeadsView search={q} status={status} overdueOnly={overdue} change={(q,status,overdue) => navigate({ to: '/leads', search: { q,status,overdue }, replace: true })} />; }
