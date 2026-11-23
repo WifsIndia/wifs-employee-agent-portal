@@ -1,7 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { customerInput, leadInput, INTERACTIONS, PRODUCTS, STATUSES } from "./business";
+import { customerInput, leadInput, leadFields, INTERACTIONS } from "./business";
+
+// Data API responses are capped. Fetch every visible row so customer summaries,
+// histories and duplicate warnings never silently stop at the first page.
+async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const rows: T[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const result = await fetchPage(from, from + pageSize - 1);
+    if (result.error) throw new Error(result.error.message);
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
 
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
@@ -9,13 +23,14 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   if (error) throw error;
   const empty = { allowed: false, customers: [], leads: [], activities: [], people: [], access: {} as Record<string, { edit: boolean; delete: boolean }>, create: false };
   if (!allowed) return empty;
-  const [c, l, a, p, create] = await Promise.all([
-    db.from("customers").select("*").order("full_name"), db.from("leads").select("*").order("created_at", { ascending: false }),
-    db.from("lead_activities").select("*").order("created_at", { ascending: false }), db.from("profiles").select("id,full_name,status"),
+  const [customers, leads, activities, profiles, create] = await Promise.all([
+    allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
+    allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    allRows((from, to) => db.from("profiles").select("id,full_name,status,deleted_at").is("deleted_at", null).order("id").range(from, to)),
     db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "create" }),
   ]);
-  for (const result of [c, l, a, p, create]) if (result.error) throw result.error;
-  const customers = c.data ?? [], leads = l.data ?? [];
+  if (create.error) throw create.error;
   const access: Record<string, { edit: boolean; delete: boolean }> = {};
   await Promise.all([...customers.map((row) => ({ row, kind: "customer" as const })), ...leads.map((row) => ({ row, kind: "lead" as const }))].map(async ({ row, kind }) => {
     const checks = await Promise.all(["edit", "delete"].map((action) => kind === "customer"
@@ -24,16 +39,19 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
     for (const check of checks) if (check.error) throw check.error;
     access[row.id] = { edit: !!checks[0]?.data, delete: !!checks[1]?.data };
   }));
-  const people = (await Promise.all((p.data ?? []).map(async (person) => {
+  const people = (await Promise.all(profiles.map(async (person) => {
     const [view, company] = await Promise.all([db.rpc("can_view_employee", { _viewer: context.userId, _employee: person.id }), db.rpc("in_company_scope", { _actor: context.userId, _emp: person.id })]);
     if (view.error || company.error) throw view.error ?? company.error;
-    return { ...person, assignable: person.status === "active" && (person.id === context.userId || (!!view.data && !!company.data)) };
+    const inScope = person.id === context.userId || (!!view.data && !!company.data);
+    return { ...person, referrable: inScope, assignable: person.status === "active" && inScope };
   })));
-  return { allowed: true, customers, leads, activities: a.data ?? [], people, access, create: !!create.data };
+  return { allowed: true, customers, leads, activities, people, access, create: !!create.data };
 });
 
 function saveError(message: string) {
   if (message.includes("DUPLICATE_MOBILE")) return "A visible customer has this mobile. Select them or explicitly confirm a separate customer.";
+  if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
+  if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose a referral within your permitted company and reporting scope.";
   if (message.includes("23503") || message.includes("foreign key")) return "Remove linked interactions before deleting a lead, and linked leads before deleting a customer.";
   return "Could not save. Check your permissions and the entered details, then try again.";
 }
@@ -47,12 +65,9 @@ export const createLead = createServerFn({ method: "POST" }).middleware([require
   if (result.error) throw new Error(saveError(result.error.message));
   return result.data;
 });
-export const editLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => z.object({
-  id: z.string().uuid(), product_interest: z.enum(PRODUCTS), status: z.enum(STATUSES), owner_id: z.string().uuid(),
-  lead_source: z.string().max(200), next_follow_up: z.string().refine((s) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s)), notes: z.string().max(5000),
-}).parse(d)).handler(async ({ data, context }) => {
+export const editLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => leadFields.extend({ id: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
   const { id, ...fields } = data;
-  const r = await context.supabase.from("leads").update({ ...fields, next_follow_up: fields.next_follow_up || null }).eq("id", id).select("id");
+  const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;
 });

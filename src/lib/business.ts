@@ -16,9 +16,9 @@ export const customerMatches = (customer: Customer, search: string) => {
   return !text || customer.full_name.toLowerCase().includes(text) || customer.customer_code.toLowerCase().includes(text)
     || (!!digits && (normalizeMobile(customer.primary_mobile).includes(digits) || normalizeMobile(customer.alternate_mobile ?? "").includes(digits)));
 };
-export const duplicateCustomers = (customers: Customer[], mobile: string, excludeId?: string) => {
-  const normalized = normalizeMobile(mobile);
-  return normalized ? customers.filter((c) => c.id !== excludeId && normalizeMobile(c.primary_mobile) === normalized) : [];
+export const duplicateCustomers = (customers: Customer[], mobile: string, excludeId?: string, alternateMobile = "") => {
+  const numbers = new Set([normalizeMobile(mobile), normalizeMobile(alternateMobile)].filter(Boolean));
+  return customers.filter((c) => c.id !== excludeId && (numbers.has(normalizeMobile(c.primary_mobile)) || numbers.has(normalizeMobile(c.alternate_mobile ?? ""))));
 };
 export function customerSummary(customerId: string, leads: Lead[], activities: Activity[]) {
   const linked = leads.filter((l) => l.customer_id === customerId);
@@ -32,11 +32,20 @@ export const overdue = (lead: Lead, today: string) => !!lead.next_follow_up && l
 export const customerInput = z.object({
   id: z.string().uuid().optional(), full_name: z.string().trim().min(1).max(120),
   primary_mobile: z.string().trim().max(40).refine((s) => normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20, "Enter a valid mobile number"),
-  alternate_mobile: z.string().trim().max(40).default(""), email: z.union([z.literal(""), z.string().email()]).default(""),
+  alternate_mobile: z.string().trim().max(40).refine((s) => !s || (normalizeMobile(s).length >= 6 && normalizeMobile(s).length <= 20), "Enter a valid alternate mobile number").default(""), email: z.union([z.literal(""), z.string().trim().email().max(255)]).default(""),
   city: z.string().trim().max(120).default(""), allow_duplicate: z.boolean().default(false),
 });
-export const leadInput = z.object({ customer_id: z.string().uuid().optional(), customer: customerInput.optional(),
+export const followUpInput = z.string().refine((s) => {
+  if (!s) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const date = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s;
+}, "Enter a valid follow-up date");
+export const leadFields = z.object({
   product_interest: z.enum(PRODUCTS), status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
-  lead_source: z.string().trim().max(200).default(""), next_follow_up: z.string().refine((s) => !s || /^\d{4}-\d{2}-\d{2}$/.test(s)).default(""),
+  referral_id: z.union([z.literal(""), z.string().uuid()]).default(""),
+  lead_source: z.string().trim().max(200).default(""), next_follow_up: followUpInput.default(""),
   notes: z.string().trim().max(5000).default(""),
-}).refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");
+});
+export const leadInput = leadFields.extend({ customer_id: z.string().uuid().optional(), customer: customerInput.omit({ id: true }).optional() })
+  .refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");

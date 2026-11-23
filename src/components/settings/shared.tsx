@@ -19,7 +19,10 @@ export function ConfirmDelete({ what, onConfirm, label }: { what: string; onConf
   // Stay open (and locked) until the delete finishes, so it can't be sent twice.
   const run = async () => {
     setBusy(true);
-    try { await onConfirm(); setOpen(false); } finally { setBusy(false); }
+    try {
+      const result = await onConfirm();
+      if (result !== false) setOpen(false);
+    } finally { setBusy(false); }
   };
   return (
     <AlertDialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>

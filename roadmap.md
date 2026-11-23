@@ -12,4 +12,5 @@
 - [x] Reuse existing schema; complete normalized mobile matching and atomic customer-aware lead creation.
 - [x] Implement gated customer/lead directories, profiles, editors, interactions and navigation.
 - [x] Validate summaries, timelines, linkage, duplicate handling, Super Admin CRUD, anonymous denial and desktop/mobile layouts; remove temporary records.
-- [ ] Verify restricted signed-in employee View/Create/Edit/Delete and cross-owner visibility — awaits permission for one temporary account; existing single-account constraint prevents this check.
+- [x] Finish remaining customer/lead save handling, complete record loading and referral selection for manual review.
+- [ ] Restricted signed-in access checks — manual user review only; no temporary accounts, test data or additional browser tests authorized.

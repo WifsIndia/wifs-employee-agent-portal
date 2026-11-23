@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customerSummary, normalizeMobile, duplicateCustomers, customerMatches, leadInput, overdue, type Customer, type Lead, type Activity } from "@/lib/business";
 const customer: Customer = { id: '00000000-0000-4000-8000-000000000001', customer_code: 'CUS-TEST', full_name: 'Anita Rao', primary_mobile: '+91 98765-43210', primary_mobile_normalized: '919876543210', alternate_mobile: null, email: null, city: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' };
-const lead = (id: string, status: string, customer_id = customer.id): Lead => ({ id, customer_id, lead_code: id, status, product_interest: 'LIFE_INSURANCE', owner_id: customer.id, lead_source: null, next_follow_up: '2026-01-02', notes: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' });
+const lead = (id: string, status: string, customer_id = customer.id): Lead => ({ id, customer_id, lead_code: id, status, product_interest: 'LIFE_INSURANCE', owner_id: customer.id, referral_id: null, lead_source: null, next_follow_up: '2026-01-02', notes: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' });
 const activity = (id: string, lead_id: string, created_at: string): Activity => ({ id, lead_id, created_at, interaction_type: 'CALL', summary: 'Called', created_by: null });
 describe('Customer and lead rules', () => {
   it('counts only New and In Progress leads as active', () => {

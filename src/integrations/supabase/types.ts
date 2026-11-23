@@ -634,6 +634,7 @@ export type Database = {
           notes: string | null
           owner_id: string
           product_interest: string
+          referral_id: string | null
           status: string
           updated_at: string
         }
@@ -648,6 +649,7 @@ export type Database = {
           notes?: string | null
           owner_id: string
           product_interest: string
+          referral_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -662,6 +664,7 @@ export type Database = {
           notes?: string | null
           owner_id?: string
           product_interest?: string
+          referral_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -683,6 +686,13 @@ export type Database = {
           {
             foreignKeyName: "leads_owner_id_fkey"
             columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_referral_id_fkey"
+            columns: ["referral_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
