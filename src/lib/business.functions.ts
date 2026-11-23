@@ -72,6 +72,11 @@ export const createLead = createServerFn({ method: "POST" }).middleware([require
 export const editLead = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => leadEditInput.parse(d)).handler(async ({ data, context }) => {
   // Owner changes only go through reassignLead so they are confirmed, scoped, recorded and notified.
   const { id, ...fields } = data;
+  // A changed follow-up date must not be in the past; an unchanged existing date may stay as it is.
+  if (fields.next_follow_up) {
+    const [current, today] = await Promise.all([context.supabase.from("leads").select("next_follow_up").eq("id", id).maybeSingle(), context.supabase.rpc("wifs_business_today")]);
+    if (current.data && current.data.next_follow_up !== fields.next_follow_up && today.data && fields.next_follow_up < today.data) throw new Error(saveError("PAST_FOLLOW_UP"));
+  }
   const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;

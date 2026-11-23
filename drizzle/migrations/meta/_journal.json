@@ -99,6 +99,13 @@
       "when": 1795451098370,
       "tag": "0013_lead_follow_up_lifecycle_and_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795451363327,
+      "tag": "0014_lead_outcomes_only_through_follow_up",
+      "breakpoints": true
     }
   ]
 }
