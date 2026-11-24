@@ -29,7 +29,11 @@ const TONES = {
   slate: "bg-primary/10 text-primary",
 };
 
-const ACTIVE_LEAD = (s: string) => !["CONVERTED", "LOST"].includes(String(s).toUpperCase());
+async function count(q: PromiseLike<{ count: number | null; error: { message: string } | null }>) {
+  const { count: n, error } = await q;
+  if (error) throw new Error(error.message);
+  return n ?? 0;
+}
 
 function must<T>(r: { data: T | null; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message);
@@ -88,30 +92,34 @@ export function DashboardCards() {
     defs.push({
       key: "customers", title: isLead ? "Customers" : "My customers", icon: Contact, tone: TONES.teal, to: "/customers",
       load: async () => {
-        const c = must(await supabase.from("customers").select("id, full_name, customer_code, city, created_at").order("created_at", { ascending: false }).limit(1000)) as
-          { id: string; full_name: string; customer_code: string; city: string | null; created_at: string }[];
-        const month = today.slice(0, 7);
-        const newThisMonth = c.filter((x) => x.created_at.slice(0, 7) === month).length;
+        const monthStart = `${today.slice(0, 7)}-01`;
+        const [c, total, newThisMonth] = await Promise.all([
+          supabase.from("customers").select("id, full_name, customer_code, city").order("created_at", { ascending: false }).limit(6).then(must) as Promise<{ id: string; full_name: string; customer_code: string; city: string | null }[]>,
+          count(supabase.from("customers").select("id", { count: "exact", head: true })),
+          count(supabase.from("customers").select("id", { count: "exact", head: true }).gte("created_at", monthStart)),
+        ]);
         return {
-          value: c.length, hint: `${newThisMonth} new this month`,
-          stats: [{ label: "Visible customers", value: c.length }, { label: "New this month", value: newThisMonth }],
-          rows: c.slice(0, 6).map((x) => ({ id: x.id, title: x.full_name, sub: [x.customer_code, x.city].filter(Boolean).join(" · ") })),
+          value: total, hint: `${newThisMonth} new this month`,
+          stats: [{ label: "Visible customers", value: total }, { label: "New this month", value: newThisMonth }],
+          rows: c.map((x) => ({ id: x.id, title: x.full_name, sub: [x.customer_code, x.city].filter(Boolean).join(" · ") })),
         };
       },
     });
     defs.push({
       key: "leads", title: isLead ? "Leads" : "My leads", icon: Target, tone: TONES.amber, to: "/leads", search: { due: "overdue" },
       load: async () => {
-        const l = must(await supabase.from("leads").select("id, lead_code, product_interest, status, next_follow_up, owner_id").order("next_follow_up", { ascending: true, nullsFirst: false }).limit(1000)) as
-          { id: string; lead_code: string; product_interest: string; status: string; next_follow_up: string | null; owner_id: string }[];
-        const active = l.filter((x) => ACTIVE_LEAD(x.status));
-        const overdue = active.filter((x) => x.next_follow_up && x.next_follow_up < today);
-        const dueToday = active.filter((x) => x.next_follow_up === today);
-        const mine = active.filter((x) => x.owner_id === uid).length;
+        const activeQ = () => supabase.from("leads").select("id", { count: "exact", head: true }).not("status", "in", "(CONVERTED,LOST)");
+        const [rows, active, overdue, dueToday, mine] = await Promise.all([
+          supabase.from("leads").select("id, lead_code, product_interest, status, next_follow_up").not("status", "in", "(CONVERTED,LOST)").lte("next_follow_up", today).order("next_follow_up", { ascending: true }).limit(6).then(must) as Promise<{ id: string; lead_code: string; product_interest: string; status: string; next_follow_up: string | null }[]>,
+          count(activeQ()),
+          count(activeQ().lt("next_follow_up", today)),
+          count(activeQ().eq("next_follow_up", today)),
+          count(activeQ().eq("owner_id", uid)),
+        ]);
         return {
-          value: active.length, hint: overdue.length ? `${overdue.length} overdue follow-ups` : `${dueToday.length} due today`,
-          stats: [{ label: "Active", value: active.length }, { label: "Overdue", value: overdue.length }, { label: "Due today", value: dueToday.length }, { label: "Owned by me", value: mine }],
-          rows: [...overdue, ...dueToday].slice(0, 6).map((x) => ({ id: x.id, title: `${x.lead_code} · ${x.product_interest}`, sub: x.next_follow_up ? `Follow-up ${formatDate(x.next_follow_up)}` : undefined, status: x.status })),
+          value: active, hint: overdue ? `${overdue} overdue follow-ups` : `${dueToday} due today`,
+          stats: [{ label: "Active", value: active }, { label: "Overdue", value: overdue }, { label: "Due today", value: dueToday }, { label: "Owned by me", value: mine }],
+          rows: rows.map((x) => ({ id: x.id, title: `${x.lead_code} · ${x.product_interest}`, sub: x.next_follow_up ? `Follow-up ${formatDate(x.next_follow_up)}` : undefined, status: x.status })),
         };
       },
     });
@@ -140,7 +148,7 @@ export function DashboardCards() {
   if (can("leave")) {
     const approver = perms.get("leave").approve && isLead;
     defs.push({
-      key: "leave", title: approver ? "Leave & claims" : "My leave", icon: CalendarDays, tone: TONES.rose, to: "/leave",
+      key: "leave", title: approver ? "Leave & approvals" : "My leave", icon: CalendarDays, tone: TONES.rose, to: "/leave",
       load: async () => {
         const mine = must(await supabase.from("leave_requests").select("id, leave_type, start_date, end_date, status").eq("employee_id", uid).order("created_at", { ascending: false }).limit(50)) as
           { id: string; leave_type: string; start_date: string; end_date: string; status: string }[];
