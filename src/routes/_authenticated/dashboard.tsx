@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { pageHead } from "@/lib/meta";
 import { formatDate, todayISO } from "@/lib/format";
+import { DashboardCards } from "@/components/DashboardCards";
 import { AttendanceCard } from "@/components/AttendanceCard";
 import { Panel, TeamOverview } from "@/components/TeamOverview";
 import { Empty, StatCard, StatusPill } from "@/components/AppShell";
@@ -78,6 +79,8 @@ function Dashboard() {
           Welcome, {profile?.full_name?.split(" ")[0] || "there"}
         </h1>
       </div>
+
+      <DashboardCards />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
