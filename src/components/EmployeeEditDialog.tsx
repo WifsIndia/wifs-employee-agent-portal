@@ -23,7 +23,7 @@ export type EmpRow = {
   employment_type?: string; leave_policy_id?: string | null; role: AppRole;
 };
 
-/** Shared org-assignment editor used by Employees page and Super Admin Staff settings. */
+/** Shared org-assignment editor used by Users page and Super Admin Staff settings. */
 export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
   row: EmpRow; people: EmpRow[]; onClose: () => void; onSaved: () => void;
 }) {
@@ -106,8 +106,8 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
       if (isSuper) { upd.location_id = f.location_id || null; upd.employment_type = f.employment_type || "full_time"; }
       if (canPolicy && (f.leave_policy_id ?? null) !== (row.leave_policy_id ?? null)) upd.leave_policy_id = f.leave_policy_id || null;
       const { data: saved, error } = await supabase.from("profiles").update(upd).eq("id", row.id).select("id, leave_policy_id");
-      if (error) throw new Error(error.code === "23505" ? "That username is already taken." : error.message.includes("NOT_ALLOWED_LEAVE_POLICY") ? "You don't have permission to assign this employee's leave policy." : "Could not save employee details.");
-      if (!saved?.length) throw new Error("You don't have permission to update this employee.");
+      if (error) throw new Error(error.code === "23505" ? "That username is already taken." : error.message.includes("NOT_ALLOWED_LEAVE_POLICY") ? "You don't have permission to assign this user's leave policy." : "Could not save user details.");
+      if (!saved?.length) throw new Error("You don't have permission to update this user.");
       if ("leave_policy_id" in upd && saved[0]!.leave_policy_id !== upd.leave_policy_id) throw new Error("The leave policy could not be saved.");
 
       if (canRole && f.role !== row.role) {
@@ -154,7 +154,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         if (r.error) throw new Error("Could not save salary details.");
       }
       for (const k of ["team-links", "my-assignments", "leave-balances", "my-leave-policy", "people", "emp-edit-meta"]) qc.invalidateQueries({ queryKey: [k] });
-      toast.success("Employee updated");
+      toast.success("User updated");
       onSaved();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not save.");
@@ -167,7 +167,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-2xl overflow-y-auto">
-        <DialogHeader><DialogTitle>Edit employee</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Edit user</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Full name" className="sm:col-span-2"><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></Field>
           <Field label="Username"><Input autoCapitalize="none" disabled={!isSuper} value={f.username ?? ""} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase() })} placeholder="Used to sign in" /></Field>
@@ -192,10 +192,10 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
           </Field>
           <Field label={f.role === "agent" ? "Assigned ADOs / reporting managers" : "Reporting managers"} className="sm:col-span-2">
             <MultiSearchSelect aria-label="Reporting managers" disabled={!canManagers} value={managers} onChange={setManagers}
-              placeholder="Search employees…"
+              placeholder="Search users…"
               options={supervisors.map((m) => ({ value: m.id, label: m.full_name, hint: ROLE_LABELS[m.role] }))} />
             <p className="text-xs text-muted-foreground">
-              {canManagers ? "Each selected person sees this employee in their Team. The first one is the primary manager." : "Only HR or Admin can change reporting managers."}
+              {canManagers ? "Each selected person sees this user in their Team. The first one is the primary manager." : "Only HR or Admin can change reporting managers."}
             </p>
           </Field>
           <Field label="Status">
@@ -240,7 +240,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              {isSelf && !isSuper ? "You can't change your own locations." : "The primary office is always authorized. The employee can check in and out only within these offices' GPS areas."}
+              {isSelf && !isSuper ? "You can't change your own locations." : "The primary office is always authorized. The user can check in and out only within these offices' GPS areas."}
             </p>
           </div>
           {isSuper && (

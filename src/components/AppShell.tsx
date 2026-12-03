@@ -38,7 +38,7 @@ interface NavItem {
 const I = {
   dashboard: { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   team: { to: "/team", label: "Team", icon: UsersRound },
-  employees: { to: "/admin/employees", label: "Employees", icon: Users },
+  employees: { to: "/admin/employees", label: "Users", icon: Users },
   customers: { to: "/customers", label: "Customers", icon: Users },
   leads: { to: "/leads", label: "Leads", icon: ListChecks },
   attendance: { to: "/attendance", label: "Attendance", icon: MapPin },

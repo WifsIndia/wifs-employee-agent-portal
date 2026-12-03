@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SearchSelect } from "@/components/ui/search-select";
 
 export const Route = createFileRoute("/_authenticated/admin/employees")({
-  head: () => pageHead("Employees", "Manage WiFS employees, roles and reporting managers."),
+  head: () => pageHead("Users", "Manage WiFS user accounts, roles and reporting managers."),
   component: () => (
     <RequireRole roles={["super_admin", "admin", "hr"]}><RequireModule module="employees">
       <Page />
@@ -51,10 +51,10 @@ function Page() {
   const remove = async (id: string) => {
     try {
       await del({ data: { id } });
-      toast.success("Employee deleted");
+      toast.success("User deleted");
       qc.invalidateQueries({ queryKey: ["employees"] });
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not delete employee.");
+      toast.error(e instanceof Error ? e.message : "Could not delete user.");
     }
   };
 
@@ -89,15 +89,15 @@ function Page() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Employees"
-        description={`${q.data?.people.length ?? 0} employees`}
-        action={<Button onClick={() => setCreating(true)}>Add employee</Button>}
+        title="Users"
+        description={`${q.data?.people.length ?? 0} users`}
+        action={<Button onClick={() => setCreating(true)}>Add user</Button>}
       />
       <Input placeholder="Search by name, username, email or code" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
       {q.isLoading ? (
         <Loading />
       ) : people.length === 0 ? (
-        <Empty>No employees found.</Empty>
+        <Empty>No users found.</Empty>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full text-sm">
@@ -160,10 +160,10 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
     setSaving(true);
     try {
       const r = await create({ data: f });
-      toast.success("Employee account created — now complete their details");
+      toast.success("User account created — now complete their details");
       onSaved(r.id);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not create employee.");
+      toast.error(e instanceof Error ? e.message : "Could not create user.");
     } finally {
       setSaving(false);
     }
@@ -171,7 +171,7 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add employee</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Add user</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div><Label>Full name</Label><Input value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} /></div>
           <div><Label>Username</Label><Input autoCapitalize="none" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase() })} placeholder="e.g. rahul.patil" /></div>
@@ -182,7 +182,7 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
             <SearchSelect aria-label="Role" value={f.role} onChange={(v) => v && setF({ ...f, role: v as AppRole })}
               options={ROLES.filter((r) => isAdmin || r !== "admin").map((r) => ({ value: r, label: ROLE_LABELS[r] }))} />
           </div>
-          <p className="text-xs text-muted-foreground">Next you'll set reporting managers, company access, office locations and employment type. Share the temporary password with the employee; they can change it from My Profile.</p>
+          <p className="text-xs text-muted-foreground">Next you'll set reporting managers, company access, office locations and employment type. Share the temporary password with the user; they can change it from My Profile.</p>
           <Button onClick={submit} disabled={saving}>Create account</Button>
         </div>
       </DialogContent>

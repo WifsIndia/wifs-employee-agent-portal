@@ -77,7 +77,7 @@ export function DashboardCards() {
 
   if (can("employees") && roles.some((r) => ["super_admin", "admin", "hr"].includes(r))) {
     defs.push({
-      key: "employees", title: "Employees", icon: Users, tone: TONES.violet, to: "/admin/employees",
+      key: "employees", title: "Users", icon: Users, tone: TONES.violet, to: "/admin/employees",
       load: async () => {
         const all = must(await supabase.from("profiles").select("id, full_name, designation, status, joining_date").is("deleted_at", null).order("created_at", { ascending: false })) as
           { id: string; full_name: string; designation: string | null; status: string; joining_date: string | null }[];

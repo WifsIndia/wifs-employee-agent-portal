@@ -92,7 +92,7 @@ export function StaffSection() {
 
 /* ---------------- Roles & Permissions ---------------- */
 export const MODULES: [string, string][] = [
-  ["dashboard", "Dashboard"], ["staff", "Staff"], ["employees", "Employees"], ["attendance", "Attendance"],
+  ["dashboard", "Dashboard"], ["staff", "Staff"], ["employees", "Users"], ["attendance", "Attendance"],
   ["locations", "Locations"], ["tasks", "Tasks"], ["work_logs", "Work Logs"], ["leave", "Leave"],
   ["payroll", "Payroll"], ["reports", "Reports"], ["documents", "Documents"], ["announcements", "Announcements"],
   ["notifications", "Notifications"], ["companies", "Companies"], ["business_activity", "Business Activity"],
