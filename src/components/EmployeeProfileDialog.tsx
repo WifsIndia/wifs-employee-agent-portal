@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/lib/permissions";
 import { PersonalDocuments } from "@/components/PersonalDocuments";
 import { formatDate } from "@/lib/format";
+import { employmentLabel } from "@/lib/employment";
 import { Loading, StatusPill } from "@/components/AppShell";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -84,7 +85,7 @@ export function EmployeeProfileDialog({ row, deptName, managerName, onClose }: {
                 <Item label="Designation">{row.designation}</Item>
                 <Item label="Department">{deptName}</Item>
                 <Item label="Role"><span className="capitalize">{row.role.replace("_", " ")}</span></Item>
-                <Item label="Employment type"><span className="capitalize">{d.employmentType?.replace("_", " ")}</span></Item>
+                <Item label="Employment type">{employmentLabel(d.employmentType)}</Item>
                 <Item label="Joining date">{row.joining_date ? formatDate(row.joining_date) : null}</Item>
                 <Item label="Status"><StatusPill status={row.status} /></Item>
                 <Item label="Reporting person">{managerName}</Item>
