@@ -74,7 +74,7 @@ function Page() {
     refresh();
   };
   const changePw = async () => {
-    if (pw.length < 8) return toast.error("Password must be at least 8 characters.");
+    if (pw.length < 6) return toast.error("Password must be at least 6 characters.");
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) return toast.error(error.message);
     setPw("");

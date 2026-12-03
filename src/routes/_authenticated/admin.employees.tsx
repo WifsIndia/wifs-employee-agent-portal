@@ -11,12 +11,13 @@ import { EmployeeProfileDialog } from "@/components/EmployeeProfileDialog";
 import { ConfirmDelete } from "@/components/settings/shared";
 import { usePermission } from "@/lib/permissions";
 import { EmployeeEditDialog } from "@/components/EmployeeEditDialog";
+import { MIN_PASSWORD, ROLE_LABELS } from "@/lib/employment";
 import { Empty, Loading, PageHeader, RequireModule, RequireRole, StatusPill } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchSelect } from "@/components/ui/search-select";
 
 export const Route = createFileRoute("/_authenticated/admin/employees")({
   head: () => pageHead("Employees", "Manage WiFS employees, roles and reporting managers."),
@@ -135,24 +136,30 @@ function Page() {
       )}
       {viewing && <EmployeeProfileDialog row={viewing} deptName={deptName(viewing.department_id)} managerName={q.data?.people.find((x) => x.id === viewing.manager_id)?.full_name ?? "—"} onClose={() => setViewing(null)} />}
       {creating && (
-        <CreateDialog isAdmin={isAdmin} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); qc.invalidateQueries({ queryKey: ["employees"] }); }} />
+        <CreateDialog isAdmin={isAdmin} onClose={() => setCreating(false)} onSaved={async (id) => {
+          setCreating(false);
+          // Continue straight into the full form (managers, companies, locations, employment type).
+          const res = await q.refetch();
+          const row = res.data?.people.find((x) => x.id === id);
+          if (row) setEdit(row);
+        }} />
       )}
     </div>
   );
 }
 
-function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose: () => void; onSaved: () => void }) {
+function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose: () => void; onSaved: (id: string) => void }) {
   const create = useServerFn(createEmployee);
   const [f, setF] = useState({ full_name: "", username: "", email: "", password: "", role: "employee" as AppRole });
   const [saving, setSaving] = useState(false);
   const submit = async () => {
     if (!/^[a-z0-9._-]{3,30}$/.test(f.username.trim().toLowerCase())) return toast.error("Username must be 3–30 letters, numbers, dots, dashes or underscores.");
-    if (f.password.length < 8) return toast.error("Temporary password must be at least 8 characters.");
+    if (f.password.length < MIN_PASSWORD) return toast.error(`Temporary password must be at least ${MIN_PASSWORD} characters.`);
     setSaving(true);
     try {
-      await create({ data: f });
-      toast.success("Employee account created");
-      onSaved();
+      const r = await create({ data: f });
+      toast.success("Employee account created — now complete their details");
+      onSaved(r.id);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not create employee.");
     } finally {
@@ -170,12 +177,10 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
           <div><Label>Temporary password</Label><Input type="text" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></div>
           <div>
             <Label>Role</Label>
-            <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as AppRole })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{ROLES.filter((r) => isAdmin || r !== "admin").map((r) => <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>)}</SelectContent>
-            </Select>
+            <SearchSelect aria-label="Role" value={f.role} onChange={(v) => v && setF({ ...f, role: v as AppRole })}
+              options={ROLES.filter((r) => isAdmin || r !== "admin").map((r) => ({ value: r, label: ROLE_LABELS[r] }))} />
           </div>
-          <p className="text-xs text-muted-foreground">Share the temporary password with the employee; they can change it from My Profile.</p>
+          <p className="text-xs text-muted-foreground">Next you'll set reporting managers, company access, office locations and employment type. Share the temporary password with the employee; they can change it from My Profile.</p>
           <Button onClick={submit} disabled={saving}>Create account</Button>
         </div>
       </DialogContent>

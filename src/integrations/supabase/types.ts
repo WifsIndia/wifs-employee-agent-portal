@@ -17,29 +17,42 @@ export type Database = {
       announcements: {
         Row: {
           active: boolean
+          all_companies: boolean
+          all_roles: boolean
+          company_ids: string[]
           created_at: string
           created_by: string | null
           id: string
           message: string
           published_at: string
+          target_roles: Database["public"]["Enums"]["app_role"][]
           title: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           id?: string
           message: string
           published_at?: string
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           title: string
         }
         Update: {
           active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           id?: string
           message?: string
           published_at?: string
+          target_roles?: Database["public"]["Enums"]["app_role"][]
           title?: string
         }
         Relationships: [
@@ -76,6 +89,7 @@ export type Database = {
           updated_at: string
           worked_minutes: number | null
         }
+        ComputedFields: never
         Insert: {
           attendance_date?: string
           auto_checked_out?: boolean
@@ -149,6 +163,7 @@ export type Database = {
           entity_id: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -178,6 +193,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           code?: string | null
@@ -210,6 +226,7 @@ export type Database = {
           primary_mobile_normalized: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alternate_mobile?: string | null
           city?: string | null
@@ -220,7 +237,7 @@ export type Database = {
           full_name: string
           id?: string
           primary_mobile: string
-          primary_mobile_normalized?: string | null
+          primary_mobile_normalized?: never
           updated_at?: string
         }
         Update: {
@@ -233,7 +250,7 @@ export type Database = {
           full_name?: string
           id?: string
           primary_mobile?: string
-          primary_mobile_normalized?: string | null
+          primary_mobile_normalized?: never
           updated_at?: string
         }
         Relationships: [
@@ -250,23 +267,28 @@ export type Database = {
         Row: {
           created_at: string
           employee_id: string
+          end_time: string | null
           hours_worked: number | null
           id: string
           log_date: string
           notes: string | null
+          start_time: string | null
           status: string | null
           summary: string
           task_id: string | null
           updated_at: string
           work_completed: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           employee_id: string
+          end_time?: string | null
           hours_worked?: number | null
           id?: string
           log_date?: string
           notes?: string | null
+          start_time?: string | null
           status?: string | null
           summary: string
           task_id?: string | null
@@ -276,10 +298,12 @@ export type Database = {
         Update: {
           created_at?: string
           employee_id?: string
+          end_time?: string | null
           hours_worked?: number | null
           id?: string
           log_date?: string
           notes?: string | null
+          start_time?: string | null
           status?: string | null
           summary?: string
           task_id?: string | null
@@ -310,6 +334,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -334,6 +359,7 @@ export type Database = {
           parent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -390,6 +416,7 @@ export type Database = {
           updated_at: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -464,6 +491,7 @@ export type Database = {
           updated_at: string
           upi_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_holder?: string | null
           account_number?: string | null
@@ -512,6 +540,7 @@ export type Database = {
           location_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           location_id: string
@@ -539,6 +568,40 @@ export type Database = {
           },
         ]
       }
+      employee_managers: {
+        Row: {
+          created_at: string
+          employee_id: string
+          manager_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employee_id: string
+          manager_id: string
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          manager_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_managers_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_managers_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       holidays: {
         Row: {
           active: boolean
@@ -550,6 +613,7 @@ export type Database = {
           mandatory: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -594,6 +658,7 @@ export type Database = {
           outcome: string | null
           summary: string
         }
+        ComputedFields: never
         Insert: {
           closing_notes?: string | null
           created_at?: string
@@ -655,6 +720,7 @@ export type Database = {
           to_owner_id: string | null
           to_status: string | null
         }
+        ComputedFields: never
         Insert: {
           activity_id?: string | null
           actor_id?: string | null
@@ -747,6 +813,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
@@ -844,6 +911,7 @@ export type Database = {
           min_notice_days: number
           requires_approval: boolean
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allow_half_day?: boolean
@@ -883,6 +951,7 @@ export type Database = {
           updated_at: string
           working_days: number[]
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -922,6 +991,7 @@ export type Database = {
           policy_id: string
           requires_approval: boolean
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           allow_half_day?: boolean
@@ -981,6 +1051,7 @@ export type Database = {
           status: Database["public"]["Enums"]["leave_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           days?: number | null
@@ -1042,6 +1113,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1091,6 +1163,7 @@ export type Database = {
           state: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string | null
@@ -1158,6 +1231,7 @@ export type Database = {
           website: string | null
           working_days: number[]
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           audit_retention_days?: number
@@ -1226,7 +1300,7 @@ export type Database = {
       }
       payroll_records: {
         Row: {
-          breakdown: Json
+          breakdown: NonNullable<Json>
           employee_id: string
           finalized_at: string | null
           finalized_by: string | null
@@ -1239,8 +1313,9 @@ export type Database = {
           status: string
           total_deductions: number
         }
+        ComputedFields: never
         Insert: {
-          breakdown?: Json
+          breakdown?: NonNullable<Json>
           employee_id: string
           finalized_at?: string | null
           finalized_by?: string | null
@@ -1254,7 +1329,7 @@ export type Database = {
           total_deductions?: number
         }
         Update: {
-          breakdown?: Json
+          breakdown?: NonNullable<Json>
           employee_id?: string
           finalized_at?: string | null
           finalized_by?: string | null
@@ -1313,6 +1388,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1402,6 +1478,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1438,6 +1515,7 @@ export type Database = {
           module: string
           role_id: string
         }
+        ComputedFields: never
         Insert: {
           can_approve?: boolean
           can_create?: boolean
@@ -1476,6 +1554,7 @@ export type Database = {
           is_system: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           base_role?: Database["public"]["Enums"]["app_role"] | null
@@ -1496,6 +1575,40 @@ export type Database = {
         }
         Relationships: []
       }
+      task_assignees: {
+        Row: {
+          created_at: string
+          task_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_comments: {
         Row: {
           author_id: string
@@ -1504,6 +1617,7 @@ export type Database = {
           id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           comment: string
@@ -1543,6 +1657,7 @@ export type Database = {
           id: string
           task_id: string
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           change: string
@@ -1577,6 +1692,8 @@ export type Database = {
       tasks: {
         Row: {
           assignee_id: string
+          company_id: string | null
+          company_other: string | null
           created_at: string
           created_by: string | null
           description: string | null
@@ -1587,11 +1704,16 @@ export type Database = {
           project_id: string | null
           start_date: string | null
           status: Database["public"]["Enums"]["task_status"]
+          task_type: string | null
+          task_type_other: string | null
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assignee_id: string
+          company_id?: string | null
+          company_other?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1602,11 +1724,15 @@ export type Database = {
           project_id?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          task_type?: string | null
+          task_type_other?: string | null
           title: string
           updated_at?: string
         }
         Update: {
           assignee_id?: string
+          company_id?: string | null
+          company_other?: string | null
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1617,6 +1743,8 @@ export type Database = {
           project_id?: string | null
           start_date?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          task_type?: string | null
+          task_type_other?: string | null
           title?: string
           updated_at?: string
         }
@@ -1626,6 +1754,13 @@ export type Database = {
             columns: ["assignee_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
           {
@@ -1644,9 +1779,72 @@ export type Database = {
           },
         ]
       }
+      tutorial_videos: {
+        Row: {
+          active: boolean
+          all_companies: boolean
+          all_roles: boolean
+          category: string
+          company_ids: string[]
+          created_at: string
+          created_by: string | null
+          description: string | null
+          display_order: number
+          id: string
+          target_roles: Database["public"]["Enums"]["app_role"][]
+          title: string
+          updated_at: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          category?: string
+          company_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_order?: number
+          id?: string
+          target_roles?: Database["public"]["Enums"]["app_role"][]
+          title: string
+          updated_at?: string
+          video_url: string
+        }
+        Update: {
+          active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          category?: string
+          company_ids?: string[]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_order?: number
+          id?: string
+          target_roles?: Database["public"]["Enums"]["app_role"][]
+          title?: string
+          updated_at?: string
+          video_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutorial_videos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       useful_links: {
         Row: {
           active: boolean
+          all_companies: boolean
+          all_roles: boolean
+          company_ids: string[]
           created_at: string
           created_by: string | null
           description: string | null
@@ -1656,8 +1854,12 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1669,6 +1871,9 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          all_companies?: boolean
+          all_roles?: boolean
+          company_ids?: string[]
           created_at?: string
           created_by?: string | null
           description?: string | null
@@ -1694,6 +1899,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -1728,6 +1934,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1747,14 +1954,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      attendance_requires_gps: { Args: never; Returns: boolean }
-      authorized_office_for: {
-        Args: { _lat: number; _lon: number; _uid: string }
-        Returns: {
-          dist: number
-          office_id: string
-        }[]
+      attendance_requires_gps: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
+      authorized_office_for:
+        | {
+            Args: { _lat: number; _lon: number; _uid: string }
+            Returns: {
+              dist: number
+              office_id: string
+            }[]
+          }
+        | {
+            Args: {
+              _accuracy: number
+              _lat: number
+              _lon: number
+              _uid: string
+            }
+            Returns: {
+              dist: number
+              office_id: string
+            }[]
+          }
       auto_close_open_attendance: { Args: { _uid?: string }; Returns: number }
       calculate_payroll: { Args: { _month: string }; Returns: Json[] }
       calculate_salary: {
@@ -1790,6 +2013,7 @@ export type Database = {
         Args: { _actor: string; _emp: string }
         Returns: boolean
       }
+      can_manage_task: { Args: { _task: string }; Returns: boolean }
       can_view_employee: {
         Args: { _employee: string; _viewer: string }
         Returns: boolean
@@ -1875,7 +2099,7 @@ export type Database = {
       generate_payroll: {
         Args: { _emp: string; _month: string }
         Returns: {
-          breakdown: Json
+          breakdown: NonNullable<Json>
           employee_id: string
           finalized_at: string | null
           finalized_by: string | null
@@ -1925,6 +2149,10 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_task_assignee: {
+        Args: { _task: string; _user: string }
+        Returns: boolean
+      }
       leave_balances: {
         Args: { _employee: string }
         Returns: {
@@ -1938,7 +2166,7 @@ export type Database = {
         }[]
       }
       my_permissions: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           can_approve: boolean
           can_create: boolean
@@ -1948,12 +2176,18 @@ export type Database = {
           module: string
         }[]
       }
-      send_lead_follow_up_reminders: { Args: never; Returns: number }
-      send_overdue_task_reminders: { Args: never; Returns: number }
+      send_lead_follow_up_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      send_overdue_task_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       set_payroll_status: {
         Args: { _id: string; _status: string }
         Returns: {
-          breakdown: Json
+          breakdown: NonNullable<Json>
           employee_id: string
           finalized_at: string | null
           finalized_by: string | null
@@ -1974,8 +2208,17 @@ export type Database = {
         }
       }
       shares_company: { Args: { _a: string; _b: string }; Returns: boolean }
+      wifs_audience_ok: {
+        Args: {
+          _all_companies: boolean
+          _all_roles: boolean
+          _companies: string[]
+          _roles: Database["public"]["Enums"]["app_role"][]
+        }
+        Returns: boolean
+      }
       wifs_business_access: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           can_assign: boolean
           can_delete: boolean
@@ -1986,7 +2229,7 @@ export type Database = {
         }[]
       }
       wifs_business_people: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           assignable: boolean
           can_follow_up: boolean
@@ -2000,9 +2243,13 @@ export type Database = {
           status: Database["public"]["Enums"]["employee_status"]
         }[]
       }
-      wifs_business_today: { Args: never; Returns: string }
+      wifs_business_today: { Args: Record<PropertyKey, never>; Returns: string }
       wifs_can_own_lead: {
         Args: { _actor: string; _owner: string }
+        Returns: boolean
+      }
+      wifs_can_refer: {
+        Args: { _actor: string; _ref: string }
         Returns: boolean
       }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }

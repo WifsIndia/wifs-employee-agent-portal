@@ -16,3 +16,9 @@
 - [x] Finish remaining customer/lead save handling, complete record loading and referral selection for manual review.
 - [x] Overdue follow-up panel, follow-up outcomes, rescheduling, confirmed reassignment, owner notifications, lead history and follow-up lists.
 - [ ] Restricted signed-in access checks — manual user review only; no temporary accounts, test data or additional browser tests authorized.
+
+# Phase prompts (Dec 2026)
+- [ ] P1 Employee mgmt: password rules, multiple managers, merged locations, employment types, company Select All, searchable selects, Staff company filter
+- [ ] P2 Team hierarchy (multi-manager), referral org validation, attendance check-in fix, auto checkout job
+- [ ] P3 Task type, task company, multiple assignees, work log start/end times, daily diary timeline
+- [ ] P4 Announcement role targeting, useful link company/role targeting, Tutorial Videos page + admin
