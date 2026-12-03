@@ -27,12 +27,12 @@ function Dashboard() {
       const [tasks, log, leave, ann, notes] = await Promise.all([
         supabase
           .from("tasks")
-          .select("id, title, status, progress, due_date, priority")
-          .eq("assignee_id", uid!)
+          .select("id, title, status, progress, due_date, priority, task_assignees!inner(user_id)")
+          .eq("task_assignees.user_id", uid!)
           .neq("status", "COMPLETED")
           .order("due_date", { ascending: true, nullsFirst: false })
           .limit(6),
-        supabase.from("daily_work_logs").select("id").eq("employee_id", uid!).eq("log_date", today).maybeSingle(),
+        supabase.from("daily_work_logs").select("id").eq("employee_id", uid!).eq("log_date", today).limit(1).maybeSingle(),
         supabase
           .from("leave_requests")
           .select("id, leave_type, start_date, end_date, status")

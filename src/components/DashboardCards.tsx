@@ -55,8 +55,11 @@ export function DashboardCards() {
     defs.push({
       key: "team", title: orgWide ? "Team" : roles.includes("ado") ? "My agents" : "My team", icon: UsersRound, tone: TONES.blue, to: "/team",
       load: async () => {
-        let q = supabase.from("profiles").select("id, full_name, designation").eq("status", "active").neq("id", uid).order("full_name");
-        if (!orgWide && !roles.includes("manager")) q = q.eq("manager_id", uid);
+        let q = supabase.from("profiles").select("id, full_name, designation").eq("status", "active").is("deleted_at", null).neq("id", uid).order("full_name");
+        if (!orgWide && !roles.includes("manager")) {
+          const links = must(await supabase.from("employee_managers").select("employee_id").eq("manager_id", uid)) as { employee_id: string }[];
+          q = q.in("id", Array.from(new Set(links.map((x) => x.employee_id))).concat("00000000-0000-0000-0000-000000000000"));
+        }
         const people = must(await q) as { id: string; full_name: string; designation: string | null }[];
         const ids = people.map((p) => p.id);
         const att = ids.length
@@ -173,7 +176,7 @@ export function DashboardCards() {
     defs.push({
       key: "work", title: "Pending work", icon: ListChecks, tone: TONES.slate, to: "/tasks",
       load: async () => {
-        const t = must(await supabase.from("tasks").select("id, title, status, due_date, priority").eq("assignee_id", uid).not("status", "in", "(COMPLETED,CANCELLED)").order("due_date", { ascending: true, nullsFirst: false })) as
+        const t = must(await supabase.from("tasks").select("id, title, status, due_date, priority, task_assignees!inner(user_id)").eq("task_assignees.user_id", uid).not("status", "in", "(COMPLETED,CANCELLED)").order("due_date", { ascending: true, nullsFirst: false })) as
           { id: string; title: string; status: string; due_date: string | null; priority: string }[];
         const overdue = t.filter((x) => x.due_date && x.due_date < today).length;
         const log = can("work_logs") ? must(await supabase.from("daily_work_logs").select("id").eq("employee_id", uid).eq("log_date", today)) as { id: string }[] : null;

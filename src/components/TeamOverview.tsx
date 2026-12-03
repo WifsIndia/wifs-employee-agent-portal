@@ -19,9 +19,17 @@ export function useScopedPeople(scope: Scope) {
         .from("profiles")
         .select("id, full_name, designation, department_id, manager_id, status, employee_code, email, leave_policy_id")
         .eq("status", "active")
+        .is("deleted_at", null)
         .order("full_name");
       if (wholeLine) q = q.neq("id", user!.id);
-      else if (scope === "team") q = q.eq("manager_id", user!.id);
+      else if (scope === "team") {
+        // Everyone who lists this person among their reporting managers (an employee can have several).
+        const links = await supabase.from("employee_managers").select("employee_id").eq("manager_id", user!.id);
+        if (links.error) throw links.error;
+        const ids = Array.from(new Set((links.data ?? []).map((x) => x.employee_id)));
+        if (!ids.length) return [];
+        q = q.in("id", ids);
+      }
       const { data, error } = await q;
       if (error) throw error;
       return data ?? [];

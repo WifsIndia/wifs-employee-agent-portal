@@ -26,6 +26,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedTasksRouteImport } from './routes/_authenticated/tasks'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as AuthenticatedTutorialsRouteImport } from './routes/_authenticated/tutorials'
 import { Route as AuthenticatedUsefulLinksRouteImport } from './routes/_authenticated/useful-links'
 import { Route as AuthenticatedWorkLogRouteImport } from './routes/_authenticated/work-log'
 import { Route as AuthenticatedAdminEmployeesRouteImport } from './routes/_authenticated/admin.employees'
@@ -122,6 +123,11 @@ const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTutorialsRoute = AuthenticatedTutorialsRouteImport.update({
+  id: '/tutorials',
+  path: '/tutorials',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedUsefulLinksRoute =
   AuthenticatedUsefulLinksRouteImport.update({
     id: '/useful-links',
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AuthenticatedReportsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/tutorials': typeof AuthenticatedTutorialsRoute
   '/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
@@ -217,6 +224,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AuthenticatedReportsRoute
   '/tasks': typeof AuthenticatedTasksRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/tutorials': typeof AuthenticatedTutorialsRoute
   '/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/tasks': typeof AuthenticatedTasksRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/_authenticated/tutorials': typeof AuthenticatedTutorialsRoute
   '/_authenticated/useful-links': typeof AuthenticatedUsefulLinksRoute
   '/_authenticated/work-log': typeof AuthenticatedWorkLogRoute
   '/_authenticated/admin/employees': typeof AuthenticatedAdminEmployeesRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/tasks'
     | '/team'
+    | '/tutorials'
     | '/useful-links'
     | '/work-log'
     | '/admin/employees'
@@ -300,6 +310,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/tasks'
     | '/team'
+    | '/tutorials'
     | '/useful-links'
     | '/work-log'
     | '/admin/employees'
@@ -328,6 +339,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reports'
     | '/_authenticated/tasks'
     | '/_authenticated/team'
+    | '/_authenticated/tutorials'
     | '/_authenticated/useful-links'
     | '/_authenticated/work-log'
     | '/_authenticated/admin/employees'
@@ -467,6 +479,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/tutorials': {
+      id: '/_authenticated/tutorials'
+      path: '/tutorials'
+      fullPath: '/tutorials'
+      preLoaderRoute: typeof AuthenticatedTutorialsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/useful-links': {
       id: '/_authenticated/useful-links'
       path: '/useful-links'
@@ -577,6 +596,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedTasksRoute: typeof AuthenticatedTasksRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedTutorialsRoute: typeof AuthenticatedTutorialsRoute
   AuthenticatedUsefulLinksRoute: typeof AuthenticatedUsefulLinksRoute
   AuthenticatedWorkLogRoute: typeof AuthenticatedWorkLogRoute
   AuthenticatedAdminEmployeesRoute: typeof AuthenticatedAdminEmployeesRoute
@@ -598,6 +618,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedTasksRoute: AuthenticatedTasksRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedTutorialsRoute: AuthenticatedTutorialsRoute,
   AuthenticatedUsefulLinksRoute: AuthenticatedUsefulLinksRoute,
   AuthenticatedWorkLogRoute: AuthenticatedWorkLogRoute,
   AuthenticatedAdminEmployeesRoute: AuthenticatedAdminEmployeesRoute,

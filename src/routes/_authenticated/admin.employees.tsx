@@ -61,10 +61,11 @@ function Page() {
   const q = useQuery({
     queryKey: ["employees"],
     queryFn: async () => {
-      const [p, r, d] = await Promise.all([
+      const [p, r, d, em] = await Promise.all([
         supabase.from("profiles").select("*").is("deleted_at", null).order("full_name"),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("departments").select("id, name").order("name"),
+        supabase.from("employee_managers").select("employee_id, manager_id"),
       ]);
       const roleOf = new Map<string, AppRole>();
       const order = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee"];
@@ -75,6 +76,7 @@ function Page() {
       return {
         people: ((p.data ?? []) as Row[]).map((x) => ({ ...x, role: roleOf.get(x.id) ?? ("employee" as AppRole) })),
         depts: d.data ?? [],
+        links: em.data ?? [],
       };
     },
   });
@@ -134,7 +136,7 @@ function Page() {
           onSaved={() => { setEdit(null); qc.invalidateQueries({ queryKey: ["employees"] }); }}
         />
       )}
-      {viewing && <EmployeeProfileDialog row={viewing} deptName={deptName(viewing.department_id)} managerName={q.data?.people.find((x) => x.id === viewing.manager_id)?.full_name ?? "—"} onClose={() => setViewing(null)} />}
+      {viewing && <EmployeeProfileDialog row={viewing} deptName={deptName(viewing.department_id)} managerName={Array.from(new Set([viewing.manager_id, ...(q.data?.links ?? []).filter((l) => l.employee_id === viewing.id).map((l) => l.manager_id)])).map((id) => q.data?.people.find((x) => x.id === id)?.full_name).filter(Boolean).join(", ") || "—"} onClose={() => setViewing(null)} />}
       {creating && (
         <CreateDialog isAdmin={isAdmin} onClose={() => setCreating(false)} onSaved={async (id) => {
           setCreating(false);

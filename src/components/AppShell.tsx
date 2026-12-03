@@ -21,6 +21,7 @@ import {
   Loader2,
   Wallet,
   Link2,
+  MonitorPlay,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,6 +54,7 @@ const I = {
   payroll: { to: "/payroll", label: "Payroll", icon: Wallet },
   docs: { to: "/documents", label: "Documents", icon: FileText },
   links: { to: "/useful-links", label: "Useful Links", icon: Link2 },
+  tutorials: { to: "/tutorials", label: "Tutorial Videos", icon: MonitorPlay },
   profile: { to: "/profile", label: "Profile", icon: UserRound },
 } satisfies Record<string, NavItem>;
 
@@ -78,6 +80,7 @@ const NAV: NavEntry[] = [
   { item: I.settings, module: "locations", roles: ["super_admin", "admin"] },
   { item: I.docs, module: "documents" },
   { item: I.links, module: "useful_links" },
+  { item: I.tutorials, module: "tutorials" },
   { item: I.profile, module: null },
 ];
 

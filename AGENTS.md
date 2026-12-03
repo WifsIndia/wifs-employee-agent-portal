@@ -8,7 +8,12 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
-- Employee org assignment (role, supervisor/ADO via manager_id, companies, salary) is edited only through src/components/EmployeeEditDialog.tsx — one editor for Employees page and Super Admin Staff settings.
+- Employee org assignment (role, reporting managers, companies, locations, salary) is edited only through src/components/EmployeeEditDialog.tsx; Add Employee creates the account then opens it — one editor for every screen.
+- Reporting lines live in `employee_managers` (many managers per employee); `profiles.manager_id` is only the primary manager, auto-synced into it, and `is_manager_of`/`is_in_hierarchy` read both — keeps old screens working while Team and permissions see every manager.
+- An employee's primary office (`profiles.location_id`) is auto-added to `employee_locations`, which alone decides check-in places — one source for geofencing.
+- Task assignees live in `task_assignees` (primary `tasks.assignee_id` auto-synced); tasks RLS uses the SECURITY DEFINER `is_task_assignee` to avoid policy recursion.
+- Announcements, useful links and tutorial videos target audiences with explicit `all_roles`/`all_companies` flags plus role/company arrays checked by `wifs_audience_ok` — empty lists never mean everyone.
+- Searchable pickers use src/components/ui/search-select.tsx; an "Other" choice (`OTHER`) is saved only into a separate text column, never as a record ID.
 - Company-owned items (documents, folders) use `company_id` null = all staff, checked via `public.can_access_company`; files live in the private `documents` bucket and are readable only when a visible `documents` row points at them — keeps storage access identical to table RLS.
 - Task changes are recorded by the `tasks_history` trigger into `task_history`; never write history from the client — keeps history tamper-proof.
 - Responsive sizing for tables and dialogs belongs in the existing shared UI components; page layouts use shrinking grid tracks and local scroll regions to prevent viewport overflow without duplicating views.
@@ -16,10 +21,10 @@
 - Processing/locking state for actions lives in the shared Button (async onClick → spinner, disabled, no repeat), Switch, Dialog (can't close mid-request) and ConfirmDelete; pages must return the promise from their handlers instead of adding per-page busy flags.
 - Menu items and page gates come from `my_permissions` View flags via `usePermissions`/`RequireModule` (Super Admin always passes); never hard-code modules per role — Roles & Permissions must drive every portal while RLS stays the enforcement.
 - Leave rules (types, balances, notice, half-day, working days) read the employee's assigned `leave_policy_id` policy; the legacy `leave_policies` table is used only when no policy is assigned.
-- Each `attendance` row is one session (many per day, at most one open); sessions left open past midnight are closed by `auto_close_open_attendance` at that day's office end and flagged `auto_checked_out` — keeps one source for day totals and payroll.
+- Each `attendance` row is one session (many per day, at most one open); open sessions are closed by the hourly `auto_close_open_attendance` job at that day's office end (or end of day if started after closing) and flagged `auto_checked_out` — idempotent and catches missed runs.
 - Timed reminders are SQL functions run by pg_cron that insert into `notifications` with `expires_at` and a unique `reminder_key` — no duplicate notification system and no resends.
 - Attendance clients read the GPS-required flag through a narrow authenticated RPC; organization settings stay Super Admin-only to avoid exposing unrelated configuration.
-- Employee reports resolve supervisors from the RLS-scoped employee list via manager_id, avoiding fragile self-embedding and keeping names within the same visibility boundary.
+- Employee reports resolve supervisors from the RLS-scoped employee list via manager_id and employee_managers, avoiding fragile self-embedding and keeping names within the same visibility boundary.
 - Customer/lead pages prime authenticated server queries; all reads and writes use caller-scoped RLS, and atomic customer-plus-lead saves use SECURITY INVOKER RPCs to prevent orphan creation on failure.
 - Mobile duplicate matching compares exact normalized digits without inferring country prefixes; customer timelines deduplicate activity IDs across visible linked leads only.
 - Business record lists exhaust stable-ordered Data API pages so summaries and duplicate detection include all visible records; lead referrals link existing profiles and use the same company/hierarchy assignment checks as owners.

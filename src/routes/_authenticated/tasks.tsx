@@ -20,6 +20,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { NativeSelect } from "@/components/settings/shared";
+import { MultiSearchSelect, OTHER, SearchSelect } from "@/components/ui/search-select";
+import { TASK_TYPES, taskCompanyLabel, taskTypeLabel } from "@/lib/tasks";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/tasks")({
@@ -48,7 +50,19 @@ interface TaskRow {
   due_date: string | null;
   assignee: { full_name: string } | null;
   project: { name: string } | null;
+  task_type: string | null;
+  task_type_other: string | null;
+  company_id: string | null;
+  company_other: string | null;
+  company: { name: string } | null;
+  task_assignees: { user_id: string; profile: { full_name: string } | null }[];
 }
+const assigneeIds = (t: TaskRow) => Array.from(new Set([t.assignee_id, ...(t.task_assignees ?? []).map((a) => a.user_id)]));
+const assigneeNames = (t: TaskRow) => {
+  const names = new Map<string, string>([[t.assignee_id, t.assignee?.full_name ?? "—"]]);
+  for (const a of t.task_assignees ?? []) if (!names.has(a.user_id)) names.set(a.user_id, a.profile?.full_name ?? "—");
+  return Array.from(names.values()).join(", ");
+};
 
 function TasksPage() {
   const { user, hasRole } = useAuth();
@@ -68,21 +82,21 @@ function TasksPage() {
     queryFn: async () => {
       let q = supabase
         .from("tasks")
-        .select("*, assignee:profiles!tasks_assignee_id_fkey(full_name), project:projects(name)")
+        .select("*, assignee:profiles!tasks_assignee_id_fkey(full_name), project:projects(name), company:companies(name), task_assignees(user_id, profile:profiles!task_assignees_user_id_fkey(full_name))")
         .order("due_date", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false });
-      if (mineOnly) q = q.eq("assignee_id", user!.id);
       const { data, error } = await q;
       if (error) throw error;
-      return (data ?? []) as unknown as TaskRow[];
+      const list = (data ?? []) as unknown as TaskRow[];
+      return mineOnly ? list.filter((t) => assigneeIds(t).includes(user!.id)) : list;
     },
   });
 
   const isOpen = (t: TaskRow) => t.status !== "COMPLETED" && t.status !== "CANCELLED";
   const isOverdue = (t: TaskRow) => !!t.due_date && t.due_date < today && isOpen(t);
   // Employees come from tasks the viewer can already see, so the list stays inside their permitted scope.
-  const assignees = Array.from(new Map((data ?? []).map((t) => [t.assignee_id, t.assignee?.full_name ?? "—"])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
-  const rows = (data ?? []).filter((t) => (filter === "ALL" || t.status === filter) && (!emp || t.assignee_id === emp));
+  const assignees = Array.from(new Map((data ?? []).flatMap((t) => [[t.assignee_id, t.assignee?.full_name ?? "—"] as [string, string], ...(t.task_assignees ?? []).map((a) => [a.user_id, a.profile?.full_name ?? "—"] as [string, string])])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  const rows = (data ?? []).filter((t) => (filter === "ALL" || t.status === filter) && (!emp || assigneeIds(t).includes(emp)));
   const overdueCount = rows.filter(isOverdue).length;
 
   return (
@@ -105,10 +119,8 @@ function TasksPage() {
           </Button>
         ))}
         {canFilterEmp && !mineOnly && (
-          <NativeSelect aria-label="Filter by employee" value={emp} onChange={(e) => setEmp(e.target.value)} className="w-full sm:w-56">
-            <option value="">All employees</option>
-            {assignees.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </NativeSelect>
+          <SearchSelect aria-label="Filter by employee" noneLabel="All employees" value={emp} onChange={setEmp} className="w-full sm:w-56"
+            options={assignees.map(([id, name]) => ({ value: id, label: name }))} />
         )}
         {canManage && (
           <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setMineOnly((v) => !v)}>
@@ -137,8 +149,14 @@ function TasksPage() {
                 <p className="min-w-0 break-words font-semibold">{t.title}</p>
                 <StatusPill status={t.priority} />
               </div>
+              {(t.task_type || taskCompanyLabel(t)) && (
+                <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                  {t.task_type && <span className="rounded-full bg-secondary px-2 py-0.5 text-secondary-foreground">{taskTypeLabel(t.task_type, t.task_type_other)}</span>}
+                  {taskCompanyLabel(t) && <span className="rounded-full border border-border px-2 py-0.5">{taskCompanyLabel(t)}</span>}
+                </p>
+              )}
               <p className="mt-1 text-xs text-muted-foreground">
-                {t.assignee?.full_name ?? "—"}
+                {assigneeNames(t)}
                 {t.project?.name ? ` · ${t.project.name}` : ""}
                 {t.due_date ? ` · due ${formatDate(t.due_date)}` : ""}
               </p>
@@ -175,6 +193,10 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
   const { user, hasRole } = useAuth();
   const qc = useQueryClient();
   const people = useScopedPeople(hasRole("admin") ? "all" : "team");
+  const companies = useQuery({
+    queryKey: ["task-companies"],
+    queryFn: async () => (await supabase.from("companies").select("id, name").eq("active", true).order("name")).data ?? [],
+  });
   const projects = useQuery({
     queryKey: ["projects"],
     queryFn: async () => (await supabase.from("projects").select("id, name").eq("active", true).order("name")).data ?? [],
@@ -183,7 +205,11 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
     title: task?.title ?? "",
     description: task?.description ?? "",
     project_id: task?.project_id ?? "",
-    assignee_id: task?.assignee_id ?? "",
+    assignee_ids: task ? assigneeIds(task) : ([] as string[]),
+    task_type: task?.task_type ?? "",
+    task_type_other: task?.task_type_other ?? "",
+    company_id: task?.company_id ?? (task?.company_other ? OTHER : ""),
+    company_other: task?.company_other ?? "",
     priority: task?.priority ?? ("MEDIUM" as TaskPriority),
     status: task?.status ?? ("NOT_STARTED" as TaskStatus),
     start_date: task?.start_date ?? "",
@@ -193,7 +219,9 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    if (!f.title.trim() || !f.assignee_id) return toast.error("Title and assignee are required.");
+    if (!f.title.trim() || !f.assignee_ids.length) return toast.error("Title and at least one assignee are required.");
+    if (f.task_type === "OTHER" && !f.task_type_other.trim()) return toast.error("Please specify the task type.");
+    if (f.company_id === OTHER && !f.company_other.trim()) return toast.error("Please enter the company name.");
     setSaving(true);
     let projectId = f.project_id || null;
     if (newProject.trim()) {
@@ -212,17 +240,31 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
       title: f.title.trim(),
       description: f.description || null,
       project_id: projectId,
-      assignee_id: f.assignee_id,
+      assignee_id: f.assignee_ids[0]!,
+      task_type: f.task_type || null,
+      task_type_other: f.task_type === "OTHER" ? f.task_type_other.trim() : null,
+      company_id: f.company_id && f.company_id !== OTHER ? f.company_id : null,
+      company_other: f.company_id === OTHER ? f.company_other.trim() : null,
       priority: f.priority,
       status: f.status,
       start_date: f.start_date || null,
       due_date: f.due_date || null,
     };
-    const { error } = task
-      ? await supabase.from("tasks").update(payload).eq("id", task.id)
-      : await supabase.from("tasks").insert({ ...payload, created_by: user!.id });
+    const { data: saved, error } = task
+      ? await supabase.from("tasks").update(payload).eq("id", task.id).select("id").single()
+      : await supabase.from("tasks").insert({ ...payload, created_by: user!.id }).select("id").single();
+    if (error || !saved) {
+      setSaving(false);
+      return toast.error(error?.message.includes("COMPANY_NOT_ALLOWED") ? "You don't have access to that company." : "You are not allowed to assign this task, or the details are invalid.");
+    }
+    // Keep the assignee list in step: the first person is the primary assignee.
+    const before = new Set(task ? assigneeIds(task) : [f.assignee_ids[0]!]);
+    const add = f.assignee_ids.filter((id) => !before.has(id)).map((user_id) => ({ task_id: saved.id, user_id }));
+    const remove = [...before].filter((id) => !f.assignee_ids.includes(id));
+    const a = add.length ? await supabase.from("task_assignees").upsert(add, { onConflict: "task_id,user_id", ignoreDuplicates: true }) : { error: null };
+    const r = remove.length ? await supabase.from("task_assignees").delete().eq("task_id", saved.id).in("user_id", remove) : { error: null };
     setSaving(false);
-    if (error) return toast.error("You are not allowed to assign this task, or the details are invalid.");
+    if (a.error || r.error) toast.error("The task was saved, but some assignees could not be updated.");
     toast.success(task ? "Task updated" : "Task created and assigned");
     qc.invalidateQueries({ queryKey: ["tasks"] });
     onClose();
@@ -242,19 +284,29 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
             <Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} />
           </Field>
           <Field label="Assign to">
-            <Select value={f.assignee_id} onValueChange={(v) => setF({ ...f, assignee_id: v })}>
-              <SelectTrigger>
-                <SelectValue placeholder={people.data?.length ? "Select employee" : "No team members available"} />
-              </SelectTrigger>
-              <SelectContent>
-                {(people.data ?? []).map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <MultiSearchSelect aria-label="Assignees" value={f.assignee_ids} onChange={(v) => setF({ ...f, assignee_ids: v })}
+              placeholder={people.data?.length ? "Search employees…" : "No team members available"}
+              options={[
+                ...(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name, hint: p.employee_code ?? undefined })),
+                ...(task ? task.task_assignees.filter((a) => !(people.data ?? []).some((p) => p.id === a.user_id)).map((a) => ({ value: a.user_id, label: a.profile?.full_name ?? "—" })) : []),
+                ...(task && !(people.data ?? []).some((p) => p.id === task.assignee_id) && !task.task_assignees.some((a) => a.user_id === task.assignee_id) ? [{ value: task.assignee_id, label: task.assignee?.full_name ?? "—" }] : []),
+              ]} />
+            <p className="text-xs text-muted-foreground">Everyone selected sees the task and can update its progress. The first person is the primary assignee.</p>
           </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Task type">
+              <NativeSelect value={f.task_type} onChange={(e) => setF({ ...f, task_type: e.target.value })}>
+                <option value="">Not set</option>
+                {TASK_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </NativeSelect>
+              {f.task_type === "OTHER" && <Input className="mt-2" value={f.task_type_other} maxLength={120} placeholder="Specify task type" onChange={(e) => setF({ ...f, task_type_other: e.target.value })} />}
+            </Field>
+            <Field label="Company">
+              <SearchSelect aria-label="Company" noneLabel="No company" value={f.company_id} onChange={(v) => setF({ ...f, company_id: v })}
+                options={[...(companies.data ?? []).map((c) => ({ value: c.id, label: c.name })), { value: OTHER, label: "Other (type name)" }]} />
+              {f.company_id === OTHER && <Input className="mt-2" value={f.company_other} maxLength={120} placeholder="Company name" onChange={(e) => setF({ ...f, company_other: e.target.value })} />}
+            </Field>
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Project">
               <Select value={f.project_id || "none"} onValueChange={(v) => setF({ ...f, project_id: v === "none" ? "" : v })}>
@@ -394,7 +446,9 @@ function TaskDetail({ task, onClose, onEdit }: { task: TaskRow; onClose: () => v
         <div className="space-y-4 text-sm">
           {task.description && <p className="whitespace-pre-wrap text-muted-foreground">{task.description}</p>}
           <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-            <p>Assigned to: <b>{task.assignee?.full_name ?? "—"}</b></p>
+            <p>Assigned to: <b>{assigneeNames(task)}</b></p>
+            <p>Task type: <b>{taskTypeLabel(task.task_type, task.task_type_other) || "—"}</b></p>
+            <p>Company: <b>{taskCompanyLabel(task) || "—"}</b></p>
             <p>Project: <b>{task.project?.name ?? "—"}</b></p>
             <p>Start: <b>{formatDate(task.start_date)}</b></p>
             <p>Due: <b>{formatDate(task.due_date)}</b></p>

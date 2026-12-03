@@ -14,21 +14,27 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { AppRole } from "@/lib/auth";
 import { ConfirmDelete, Field, NativeSelect, tableCls, tdCls, thCls } from "./shared";
+import { SearchSelect } from "@/components/ui/search-select";
+import { EMPLOYMENT_TYPES } from "@/lib/employment";
 
 /* ---------------- Staff ---------------- */
 export function StaffSection() {
   const qc = useQueryClient();
   const [edit, setEdit] = useState<EmpRow | null>(null);
-  const [flt, setFlt] = useState({ q: "", location: "", dept: "", role: "", status: "", type: "" });
+  const [flt, setFlt] = useState({ q: "", location: "", dept: "", role: "", status: "", type: "", company: "" });
   const q = useQuery({
     queryKey: ["staff-settings"],
     queryFn: async () => {
-      const [p, r, d, l] = await Promise.all([
+      const [p, r, d, l, c, uc] = await Promise.all([
         supabase.from("profiles").select("*").order("full_name"),
         supabase.from("user_roles").select("user_id, role"),
         supabase.from("departments").select("id, name"),
         supabase.from("office_locations").select("id, name"),
+        supabase.from("companies").select("id, name").order("name"),
+        supabase.from("user_companies").select("user_id, company_id"),
       ]);
+      const compOf = new Map<string, Set<string>>();
+      for (const x of uc.data ?? []) { if (!compOf.has(x.user_id)) compOf.set(x.user_id, new Set()); compOf.get(x.user_id)!.add(x.company_id); }
       const roleOf = new Map<string, AppRole>();
       for (const x of r.data ?? []) {
         const cur = roleOf.get(x.user_id);
@@ -36,7 +42,7 @@ export function StaffSection() {
       }
       return {
         people: (p.data ?? []).map((x) => ({ ...x, role: roleOf.get(x.id) ?? "employee" }) as EmpRow),
-        depts: d.data ?? [], locs: l.data ?? [],
+        depts: d.data ?? [], locs: l.data ?? [], companies: c.data ?? [], compOf,
       };
     },
   });
@@ -44,17 +50,20 @@ export function StaffSection() {
     `${p.full_name} ${p.email} ${p.employee_code ?? ""}`.toLowerCase().includes(flt.q.toLowerCase()) &&
     (!flt.location || p.location_id === flt.location) && (!flt.dept || p.department_id === flt.dept) &&
     (!flt.role || p.role === flt.role) && (!flt.status || p.status === flt.status) &&
-    (!flt.type || p.employment_type === flt.type));
+    (!flt.type || p.employment_type === flt.type) &&
+    (!flt.company || (flt.company === "__none" ? !q.data?.compOf.get(p.id)?.size : !!q.data?.compOf.get(p.id)?.has(flt.company))));
   const name = (list: { id: string; name: string }[] | undefined, id?: string | null) => list?.find((x) => x.id === id)?.name ?? "—";
   return (
     <Panel title={`Staff (${rows.length})`}>
-      <div className="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mb-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-7">
         <Input placeholder="Search" value={flt.q} onChange={(e) => setFlt({ ...flt, q: e.target.value })} />
         <NativeSelect value={flt.location} onChange={(e) => setFlt({ ...flt, location: e.target.value })}><option value="">All locations</option>{q.data?.locs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
         <NativeSelect value={flt.dept} onChange={(e) => setFlt({ ...flt, dept: e.target.value })}><option value="">All departments</option>{q.data?.depts.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</NativeSelect>
         <NativeSelect value={flt.role} onChange={(e) => setFlt({ ...flt, role: e.target.value })}><option value="">All roles</option>{ROLE_ORDER.map((r) => <option key={r} value={r}>{r.replace("_", " ")}</option>)}</NativeSelect>
         <NativeSelect value={flt.status} onChange={(e) => setFlt({ ...flt, status: e.target.value })}><option value="">Any status</option><option value="active">Active</option><option value="inactive">Inactive</option></NativeSelect>
-        <NativeSelect value={flt.type} onChange={(e) => setFlt({ ...flt, type: e.target.value })}><option value="">Any type</option>{["full_time", "part_time", "contract", "intern"].map((t) => <option key={t} value={t}>{t.replace("_", " ")}</option>)}</NativeSelect>
+        <NativeSelect value={flt.type} onChange={(e) => setFlt({ ...flt, type: e.target.value })}><option value="">Any type</option>{EMPLOYMENT_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
+        <SearchSelect aria-label="Filter by company" noneLabel="All companies" value={flt.company} onChange={(v) => setFlt({ ...flt, company: v })}
+          options={[...(q.data?.companies ?? []).map((x) => ({ value: x.id, label: x.name })), { value: "__none", label: "No company assigned" }]} />
       </div>
       {q.isLoading ? <Loading /> : !rows.length ? <Empty>No staff match these filters.</Empty> : (
         <div className="overflow-x-auto">
@@ -87,7 +96,7 @@ export const MODULES: [string, string][] = [
   ["locations", "Locations"], ["tasks", "Tasks"], ["work_logs", "Work Logs"], ["leave", "Leave"],
   ["payroll", "Payroll"], ["reports", "Reports"], ["documents", "Documents"], ["announcements", "Announcements"],
   ["notifications", "Notifications"], ["companies", "Companies"], ["business_activity", "Business Activity"],
-  ["audit_logs", "Audit Logs"], ["settings", "Settings"], ["roles", "Roles & Permissions"], ["useful_links", "Useful Links"],
+  ["audit_logs", "Audit Logs"], ["settings", "Settings"], ["roles", "Roles & Permissions"], ["useful_links", "Useful Links"], ["tutorials", "Tutorial Videos"],
 ];
 const ACTIONS = ["can_view", "can_create", "can_edit", "can_delete", "can_approve"] as const;
 type Perm = Database["public"]["Tables"]["role_permissions"]["Row"];

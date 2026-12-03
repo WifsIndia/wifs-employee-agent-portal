@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { AudienceFields, audienceError, audienceSummary, useCompanyNames, type Audience } from "@/components/AudienceFields";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -24,12 +24,6 @@ export const Route = createFileRoute("/_authenticated/useful-links")({
 });
 
 type LinkRow = Database["public"]["Tables"]["useful_links"]["Row"];
-type Role = Database["public"]["Enums"]["app_role"];
-const ROLES: [Role, string][] = [
-  ["super_admin", "Super Admin"], ["admin", "Admin"], ["hr", "HR"], ["manager", "Manager"],
-  ["employee", "Employee"], ["ado", "ADO"], ["agent", "Agent"],
-];
-const roleLabel = (r: Role) => ROLES.find(([k]) => k === r)?.[1] ?? r;
 
 function Page() {
   const { user } = useAuth();
@@ -42,6 +36,7 @@ function Page() {
     queryFn: async () => (await supabase.from("useful_links").select("*").order("name")).data ?? [],
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ["useful-links"] });
+  const companies = useCompanyNames();
 
   const remove = async (l: LinkRow) => {
     if (!window.confirm(`Delete "${l.name}"?`)) return;
@@ -57,7 +52,7 @@ function Page() {
         title="Useful Links"
         description="Quick access to tools and resources."
         action={perm.create && (
-          <Button onClick={() => setEdit({ name: "", description: "", url: "https://", roles: ROLES.map(([r]) => r), active: true })}>
+          <Button onClick={() => setEdit({ name: "", description: "", url: "https://", roles: [], all_roles: true, all_companies: true, company_ids: [], active: true })}>
             <Plus className="size-4" /> Add link
           </Button>
         )}
@@ -76,7 +71,7 @@ function Page() {
               {(perm.edit || perm.delete) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                   <span className="mr-auto min-w-0 break-words">
-                    {l.active ? "Active" : "Inactive"} · {l.roles.length ? l.roles.map(roleLabel).join(", ") : "No roles"}
+                    {l.active ? "Active" : "Inactive"} · {audienceSummary({ all_roles: l.all_roles, roles: l.roles, all_companies: l.all_companies, company_ids: l.company_ids }, companies.data)}
                   </span>
                   {perm.edit && <Button size="sm" variant="outline" onClick={() => setEdit(l)}><Pencil className="size-4" /> Edit</Button>}
                   {perm.delete && <Button size="sm" variant="outline" onClick={() => remove(l)} aria-label="Delete"><Trash2 className="size-4" /></Button>}
@@ -95,15 +90,20 @@ function LinkDialog({ init, onClose, onSaved }: { init: Partial<LinkRow>; onClos
   const { user } = useAuth();
   const [l, setL] = useState(init);
   const [saving, setSaving] = useState(false);
-  const roles = l.roles ?? [];
+  const [aud, setAud] = useState<Audience>({ all_roles: init.all_roles ?? false, roles: init.roles ?? [], all_companies: init.all_companies ?? true, company_ids: init.company_ids ?? [] });
   const save = async () => {
     const name = (l.name ?? "").trim();
     const url = (l.url ?? "").trim();
     if (!name) return toast.error("Link name is required.");
     if (!/^https?:\/\/\S+\.\S+/i.test(url)) return toast.error("Enter a full web address starting with https://");
-    if (!roles.length) return toast.error("Choose at least one role.");
+    const bad = audienceError(aud);
+    if (bad) return toast.error(bad);
     setSaving(true);
-    const row = { name, url, description: l.description?.trim() || null, roles, active: l.active ?? true };
+    const row = {
+      name, url, description: l.description?.trim() || null, active: l.active ?? true,
+      all_roles: aud.all_roles, roles: aud.all_roles ? [] : aud.roles,
+      all_companies: aud.all_companies, company_ids: aud.all_companies ? [] : aud.company_ids,
+    };
     const { error } = l.id
       ? await supabase.from("useful_links").update(row).eq("id", l.id)
       : await supabase.from("useful_links").insert({ ...row, created_by: user!.id });
@@ -117,20 +117,10 @@ function LinkDialog({ init, onClose, onSaved }: { init: Partial<LinkRow>; onClos
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <DialogHeader><DialogTitle>{l.id ? "Edit link" : "Add link"}</DialogTitle></DialogHeader>
         <div className="space-y-3">
-          <div className="space-y-1"><Label>Link name</Label><Input maxLength={120} value={l.name ?? ""} onChange={(e) => setL({ ...l, name: e.target.value })} /></div>
+          <div className="space-y-1"><Label>Link title</Label><Input maxLength={120} value={l.name ?? ""} onChange={(e) => setL({ ...l, name: e.target.value })} /></div>
           <div className="space-y-1"><Label>Description</Label><Textarea maxLength={500} value={l.description ?? ""} onChange={(e) => setL({ ...l, description: e.target.value })} /></div>
           <div className="space-y-1"><Label>URL</Label><Input type="url" maxLength={2000} value={l.url ?? ""} onChange={(e) => setL({ ...l, url: e.target.value })} /></div>
-          <div>
-            <p className="mb-2 text-sm font-medium">Visible to roles</p>
-            <div className="grid grid-cols-2 gap-2">
-              {ROLES.map(([r, label]) => (
-                <label key={r} className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={roles.includes(r)} onCheckedChange={(v) => setL({ ...l, roles: v ? [...roles, r] : roles.filter((x) => x !== r) })} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </div>
+          <AudienceFields value={aud} onChange={setAud} />
           <label className="flex items-center gap-2 text-sm"><Switch checked={l.active ?? true} onCheckedChange={(v) => setL({ ...l, active: v })} /> Active</label>
         </div>
         <DialogFooter>

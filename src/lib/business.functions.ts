@@ -46,7 +46,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
 function saveError(message: string) {
   if (message.includes("DUPLICATE_MOBILE")) return "A visible customer has this mobile. Select them or explicitly confirm a separate customer.";
   if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
-  if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose a referral within your permitted company and reporting scope.";
+  if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose an active WIFS employee who shares a company with you as the referral.";
   if (message.includes("ASSIGN_NOT_ALLOWED")) return "Your role is not allowed to assign or reassign this lead.";
   if (message.includes("SAME_OWNER")) return "This employee already owns the lead.";
   if (message.includes("LEAD_CLOSED")) return "This lead is already converted or lost. Edit the lead status first if it must be reopened.";

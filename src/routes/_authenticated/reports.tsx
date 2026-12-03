@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { employmentLabel } from "@/lib/employment";
+import { taskCompanyLabel, taskTypeLabel } from "@/lib/tasks";
 import { pageHead, monthStartISO, hoursBetween } from "@/lib/meta";
 import { downloadCSV, formatDate, formatTime, todayISO } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
@@ -57,22 +59,24 @@ function Page() {
     queryKey: ["report-scope", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const [p, c, uc] = await Promise.all([
+      const [p, c, uc, em] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, full_name, employee_code, email, phone, designation, status, joining_date, employment_type, manager_id, department:departments(name)")
           .order("full_name"),
         supabase.from("companies").select("id, name").order("name"),
         supabase.from("user_companies").select("user_id, company_id"),
+        supabase.from("employee_managers").select("employee_id, manager_id"),
       ]);
       if (p.error) throw p.error;
       if (c.error) throw c.error;
       if (uc.error) throw uc.error;
-      return { people: p.data ?? [], companies: c.data ?? [], links: uc.data ?? [] };
+      return { people: p.data ?? [], companies: c.data ?? [], links: uc.data ?? [], managers: em.data ?? [] };
     },
   });
 
   const people = scope.data?.people ?? [];
+  const managerLinks = scope.data?.managers ?? [];
   const companyName = useMemo(() => new Map((scope.data?.companies ?? []).map((c) => [c.id, c.name])), [scope.data]);
   const companiesOf = (id: string) =>
     (scope.data?.links ?? []).filter((l) => l.user_id === id).map((l) => companyName.get(l.company_id) ?? "").filter(Boolean).join("; ");
@@ -102,8 +106,8 @@ function Page() {
             .map((p) => ({
               Code: p.employee_code ?? "", Name: p.full_name, Email: p.email, Phone: p.phone ?? "",
               Department: p.department?.name ?? "", Designation: p.designation ?? "",
-              "Reports to": people.find((manager) => manager.id === p.manager_id)?.full_name ?? "", Companies: companiesOf(p.id),
-              Type: p.employment_type, Joined: p.joining_date ?? "", Status: p.status,
+              "Reports to": Array.from(new Set([p.manager_id, ...managerLinks.filter((l) => l.employee_id === p.id).map((l) => l.manager_id)])).map((id) => people.find((m) => m.id === id)?.full_name).filter(Boolean).join("; "), Companies: companiesOf(p.id),
+              Type: employmentLabel(p.employment_type), Joined: p.joining_date ?? "", Status: p.status,
             }));
         case "attendance": {
           let q = supabase.from("attendance").select("*").in("employee_id", ids)
@@ -143,13 +147,14 @@ function Page() {
           }));
         }
         case "tasks": {
-          let q = supabase.from("tasks").select("*, project:projects(name)").in("assignee_id", ids).order("due_date", { ascending: true });
+          let q = supabase.from("tasks").select("*, project:projects(name), company:companies(name), task_assignees(user_id)").in("assignee_id", ids).order("due_date", { ascending: true });
           q = q.or(`due_date.is.null,and(due_date.gte.${from},due_date.lte.${to})`);
           if (status) q = q.eq("status", status as "COMPLETED");
           const { data, error } = await q;
           if (error) throw error;
           return (data ?? []).map((r) => ({
-            Title: r.title, Assignee: nameOf(r.assignee_id), Project: r.project?.name ?? "",
+            Title: r.title, Assignee: Array.from(new Set([r.assignee_id, ...(r.task_assignees ?? []).map((a) => a.user_id)])).map(nameOf).join("; "), Project: r.project?.name ?? "",
+            Type: taskTypeLabel(r.task_type, r.task_type_other), Company: taskCompanyLabel(r),
             Priority: r.priority, Status: r.status, "Progress %": r.progress, Due: r.due_date ?? "",
           }));
         }
@@ -161,6 +166,7 @@ function Page() {
           if (error) throw error;
           return (data ?? []).map((r) => ({
             Date: r.log_date, Employee: nameOf(r.employee_id), Summary: r.summary,
+            Start: r.start_time?.slice(0, 5) ?? "", End: r.end_time?.slice(0, 5) ?? "",
             Completed: r.work_completed ?? "", Hours: r.hours_worked ?? "", Task: r.task?.title ?? "", Status: r.status ?? "",
           }));
         }
