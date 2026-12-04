@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import type { Meeting, MeetingParticipant, MeetingPerson } from "@/lib/meetings";
+import { addDays, isValidMeetingUrl, istDateKey, meetingStartMs } from "@/lib/meetings";
+import { MultiSearchSelect } from "@/components/ui/search-select";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+interface Draft {
+  title: string;
+  description: string;
+  meeting_date: string;
+  start_time: string;
+  end_time: string;
+  meeting_link: string;
+  participant_ids: string[];
+}
+
+export function MeetingFormDialog({
+  meeting,
+  people,
+  participants,
+  onClose,
+  onSaved,
+}: {
+  meeting: Meeting | null;
+  people: MeetingPerson[];
+  participants: MeetingParticipant[];
+  onClose: () => void;
+  onSaved: (id: string) => void;
+}) {
+  const [draft, setDraft] = useState<Draft>(() => meeting ? {
+    title: meeting.title,
+    description: meeting.description ?? "",
+    meeting_date: meeting.meeting_date,
+    start_time: meeting.start_time.slice(0, 5),
+    end_time: meeting.end_time.slice(0, 5),
+    meeting_link: meeting.meeting_link,
+    participant_ids: participants.map((p) => p.employee_id),
+  } : {
+    title: "",
+    description: "",
+    meeting_date: addDays(istDateKey(), 1),
+    start_time: "09:00",
+    end_time: "10:00",
+    meeting_link: "",
+    participant_ids: [],
+  });
+
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((old) => ({ ...old, [key]: value }));
+
+  const submit = () => {
+    const invalid = validateDraft(draft);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+    return save();
+  };
+
+  const save = async () => {
+    const title = draft.title.trim();
+    const link = draft.meeting_link.trim();
+    const payload = {
+      title,
+      description: draft.description.trim() || null,
+      meeting_date: draft.meeting_date,
+      start_time: draft.start_time,
+      end_time: draft.end_time,
+      meeting_link: link,
+      participant_ids: Array.from(new Set(draft.participant_ids)),
+      ...(meeting ? { id: meeting.id } : {}),
+    };
+    const { data, error } = meeting
+      ? await supabase.rpc("update_meeting", { _payload: payload })
+      : await supabase.rpc("create_meeting", { _payload: payload });
+    if (error) {
+      toast.error(error.message || "Could not save the meeting.");
+      return;
+    }
+    toast.success(meeting ? "Meeting updated" : "Meeting scheduled");
+    onSaved(data);
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{meeting ? "Edit meeting" : "Schedule Meeting"}</DialogTitle>
+          <DialogDescription>All meeting times use Indian Standard Time (IST).</DialogDescription>
+        </DialogHeader>
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="meeting-title">Meeting Title *</Label>
+            <Input id="meeting-title" value={draft.title} maxLength={200} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Monthly team review" />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="meeting-description">Description / Agenda</Label>
+            <Textarea id="meeting-description" value={draft.description} maxLength={5000} rows={4} onChange={(e) => set("description", e.target.value)} placeholder="What will be discussed?" />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="meeting-date">Meeting Date *</Label>
+            <Input id="meeting-date" type="date" value={draft.meeting_date} min={istDateKey()} onChange={(e) => set("meeting_date", e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="meeting-start">Start Time *</Label>
+            <Input id="meeting-start" type="time" value={draft.start_time} onChange={(e) => set("start_time", e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="meeting-end">End Time *</Label>
+            <Input id="meeting-end" type="time" value={draft.end_time} onChange={(e) => set("end_time", e.target.value)} />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="meeting-link">Meeting Link *</Label>
+            <Input id="meeting-link" type="url" value={draft.meeting_link} maxLength={2048} onChange={(e) => set("meeting_link", e.target.value)} placeholder="https://meet.example.com/your-meeting" />
+            <p className="text-xs text-muted-foreground">Paste an existing meeting URL. No link is generated automatically.</p>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label>Participants *</Label>
+            <MultiSearchSelect
+              aria-label="Meeting participants"
+              options={people.map((p) => ({ value: p.id, label: p.full_name, hint: p.email }))}
+              value={draft.participant_ids}
+              onChange={(ids) => set("participant_ids", Array.from(new Set(ids)))}
+              placeholder="Search users by name or email"
+            />
+            <p className="text-xs text-muted-foreground">Each selected user will see this meeting in their own schedule.</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Close</Button>
+          <Button onClick={submit}>{meeting ? "Save changes" : "Schedule Meeting"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function validateDraft(draft: Draft): string | null {
+  if (!draft.title.trim()) return "Meeting title is required.";
+  if (!draft.meeting_date || !draft.start_time || !draft.end_time) return "Date, start time and end time are required.";
+  if (draft.end_time <= draft.start_time) return "End time must be later than start time.";
+  if (!isValidMeetingUrl(draft.meeting_link.trim())) return "Enter a valid meeting URL beginning with http:// or https://.";
+  if (!draft.participant_ids.length) return "Select at least one participant.";
+  const scheduledStart = meetingStartMs({ meeting_date: draft.meeting_date, start_time: draft.start_time });
+  if (scheduledStart <= Date.now()) return "Meetings cannot be scheduled in the past (IST).";
+  return null;
+}

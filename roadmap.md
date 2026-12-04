@@ -22,3 +22,9 @@
 - [x] P2 Team hierarchy (multi-manager), referral org validation, attendance check-in fix, auto checkout job
 - [x] P3 Task type, task company, multiple assignees, work log start/end times, daily diary timeline
 - [x] P4 Announcement role targeting, useful link company/role targeting, Tutorial Videos page + admin
+
+# Meetings & Schedule
+- [x] Add permission-aware meeting schema, participant relationships, scheduling rules and in-app notifications.
+- [x] Add Meetings & Schedule navigation, IST month/week calendar, personal meeting lists and details.
+- [x] Add scheduling/editing/cancellation, participant selection and time-based joining.
+- [x] Verify build, existing tests and signed-in responsive UI without creating meeting test records.

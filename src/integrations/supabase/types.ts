@@ -1101,6 +1101,97 @@ export type Database = {
           },
         ]
       }
+      meeting_participants: {
+        Row: {
+          attendance_status: string
+          created_at: string
+          employee_id: string
+          id: string
+          meeting_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_status?: string
+          created_at?: string
+          employee_id: string
+          id?: string
+          meeting_id: string
+        }
+        Update: {
+          attendance_status?: string
+          created_at?: string
+          employee_id?: string
+          id?: string
+          meeting_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meeting_participants_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meeting_participants_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meetings: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          end_time: string
+          id: string
+          meeting_date: string
+          meeting_link: string
+          start_time: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          end_time: string
+          id?: string
+          meeting_date: string
+          meeting_link: string
+          start_time: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          end_time?: string
+          id?: string
+          meeting_date?: string
+          meeting_link?: string
+          start_time?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meetings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string | null
@@ -2009,6 +2100,10 @@ export type Database = {
         Args: { _actor: string; _target: string }
         Returns: boolean
       }
+      can_manage_meeting: {
+        Args: { _meeting: string; _user: string }
+        Returns: boolean
+      }
       can_manage_payroll: {
         Args: { _actor: string; _emp: string }
         Returns: boolean
@@ -2018,10 +2113,15 @@ export type Database = {
         Args: { _employee: string; _viewer: string }
         Returns: boolean
       }
+      can_view_meeting: {
+        Args: { _meeting: string; _user: string }
+        Returns: boolean
+      }
       can_view_payroll: {
         Args: { _actor: string; _emp: string }
         Returns: boolean
       }
+      cancel_meeting: { Args: { _meeting: string }; Returns: undefined }
       check_in: {
         Args: { _accuracy: number; _lat: number; _lon: number }
         Returns: {
@@ -2087,6 +2187,7 @@ export type Database = {
         }
       }
       compute_payroll: { Args: { _emp: string; _month: string }; Returns: Json }
+      create_meeting: { Args: { _payload: Json }; Returns: string }
       delete_employee: { Args: { _emp: string }; Returns: undefined }
       distance_meters: {
         Args: { lat1: number; lat2: number; lon1: number; lon2: number }
@@ -2165,6 +2266,14 @@ export type Database = {
           used: number
         }[]
       }
+      meeting_employee_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+        }[]
+      }
       my_permissions: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2208,6 +2317,7 @@ export type Database = {
         }
       }
       shares_company: { Args: { _a: string; _b: string }; Returns: boolean }
+      update_meeting: { Args: { _payload: Json }; Returns: string }
       wifs_audience_ok: {
         Args: {
           _all_companies: boolean

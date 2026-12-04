@@ -22,6 +22,7 @@ import {
   Wallet,
   Link2,
   MonitorPlay,
+  CalendarRange,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -46,6 +47,7 @@ const I = {
   tasks: { to: "/tasks", label: "Tasks", icon: ListChecks },
   work: { to: "/work-log", label: "Daily Work", icon: NotebookPen },
   leave: { to: "/leave", label: "Leave", icon: CalendarDays },
+  meetings: { to: "/meetings", label: "Meetings & Schedule", icon: CalendarRange },
   ann: { to: "/announcements", label: "Announcements", icon: Megaphone },
   reports: { to: "/reports", label: "Reports", icon: BarChart3 },
   notif: { to: "/notifications", label: "Notifications", icon: Bell },
@@ -73,6 +75,7 @@ const NAV: NavEntry[] = [
   { item: I.tasks, module: "tasks" },
   { item: I.work, module: "work_logs" },
   { item: I.leave, module: "leave" },
+  { item: I.meetings, module: "meetings" },
   { item: I.ann, module: "announcements" },
   { item: I.reports, module: "reports" },
   { item: I.notif, module: "notifications" },

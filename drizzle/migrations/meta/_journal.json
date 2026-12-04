@@ -113,6 +113,55 @@
       "when": 1796328801989,
       "tag": "0015_multi_managers_locations_attendance_tasks_content",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796413180495,
+      "tag": "0016_add_meetings_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796413245439,
+      "tag": "0017_add_meeting_read_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796413263344,
+      "tag": "0018_add_meeting_validation_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796413284387,
+      "tag": "0019_add_create_meeting",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796413324135,
+      "tag": "0020_add_update_meeting",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796413359084,
+      "tag": "0021_add_cancel_meeting",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796413382604,
+      "tag": "0022_fix_update_meeting_participants",
+      "breakpoints": true
     }
   ]
 }

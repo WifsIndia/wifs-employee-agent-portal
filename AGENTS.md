@@ -31,3 +31,4 @@
 - Business staff choices use a narrow authenticated RPC with explicit company/hierarchy checks instead of employee-page read permissions; record action flags are fetched in batches through caller-scoped RLS to avoid per-record network requests.
 - Lead follow-ups, rescheduling and reassignment go through SECURITY INVOKER RPCs (`wifs_record_follow_up`, `wifs_reschedule_follow_up`, `wifs_reassign_lead`); `lead_history` is written only by the `leads_log_history` trigger and assignment notifications only by `leads_notify_assigned` — keeps lead updates atomic, history tamper-proof and every owner change notified.
 - Lead assign/reassign uses the existing `business_activity` Approve flag (plus Edit on the lead); recording follow-ups needs Create + Edit — no separate role system for leads.
+- Meetings use shared records and participant links; IST scheduling and notifications stay in RPCs.

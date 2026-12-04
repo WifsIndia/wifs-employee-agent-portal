@@ -96,7 +96,7 @@ export const MODULES: [string, string][] = [
   ["locations", "Locations"], ["tasks", "Tasks"], ["work_logs", "Work Logs"], ["leave", "Leave"],
   ["payroll", "Payroll"], ["reports", "Reports"], ["documents", "Documents"], ["announcements", "Announcements"],
   ["notifications", "Notifications"], ["companies", "Companies"], ["business_activity", "Business Activity"],
-  ["audit_logs", "Audit Logs"], ["settings", "Settings"], ["roles", "Roles & Permissions"], ["useful_links", "Useful Links"], ["tutorials", "Tutorial Videos"],
+  ["audit_logs", "Audit Logs"], ["settings", "Settings"], ["roles", "Roles & Permissions"], ["useful_links", "Useful Links"], ["tutorials", "Tutorial Videos"], ["meetings", "Meetings & Schedule"],
 ];
 const ACTIONS = ["can_view", "can_create", "can_edit", "can_delete", "can_approve"] as const;
 type Perm = Database["public"]["Tables"]["role_permissions"]["Row"];
@@ -178,7 +178,7 @@ export function RolesSection() {
               <tbody>
                 {MODULES.map(([mod, label]) => (
                   <tr key={mod}>
-                    <td className={tdCls}>{label}{mod === "business_activity" && <span className="block text-xs text-muted-foreground">Approve = assign / reassign leads. Create + Edit = record follow-ups.</span>}</td>
+                    <td className={tdCls}>{label}{mod === "business_activity" && <span className="block text-xs text-muted-foreground">Approve = assign / reassign leads. Create + Edit = record follow-ups.</span>}{mod === "meetings" && <span className="block text-xs text-muted-foreground">Create = schedule meetings. Creators and administrators can edit or cancel.</span>}</td>
                     {ACTIONS.map((a) => (
                       <td key={a} className={tdCls + " text-center"}>
                         <Checkbox disabled={locked} checked={locked || !!matrix[mod]?.[a]}
