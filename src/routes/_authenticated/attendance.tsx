@@ -80,12 +80,14 @@ function AttendancePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader title="Attendance" description="Check in when you arrive at the office and check out when you leave." />
+      <PageHeader
+        title="Attendance"
+        description="Check in when you arrive at the office and check out when you leave."
+        action={<AdminAttendanceManagement />}
+      />
       <div className="max-w-2xl">
         <AttendanceCard />
       </div>
-
-      <AdminAttendanceManagement />
 
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="mb-4 flex flex-wrap items-center gap-2">

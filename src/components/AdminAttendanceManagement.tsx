@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchSelect } from "@/components/ui/search-select";
-import { PendingContext, usePendingScope } from "@/components/ui/pending";
+import { PendingContext } from "@/components/ui/pending";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAttendanceRules } from "@/components/AttendanceCard";
 
 type Attendance = Database["public"]["Tables"]["attendance"]["Row"];
@@ -23,13 +24,27 @@ const auditSchema = z.object({ reason: z.string(), before: snapshotSchema.nullab
 
 export function AdminAttendanceManagement() {
   const { roles } = useAuth();
-  return canManageAttendance(roles) ? <Management /> : null;
+  const [open, setOpen] = useState(false);
+  if (!canManageAttendance(roles)) return null;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button onClick={() => setOpen(true)}><ShieldCheck />Manage Employee Attendance</Button>
+      <DialogContent className="max-w-5xl">
+        <DialogHeader>
+          <DialogTitle>Manage Employee Attendance</DialogTitle>
+          <DialogDescription>Select a user and date to add or correct attendance. Every change requires a reason and is recorded in the correction history.</DialogDescription>
+        </DialogHeader>
+        <Management />
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function Management() {
   const { user } = useAuth();
   const rules = useAttendanceRules();
-  const scope = usePendingScope();
+  const scope = useContext(PendingContext);
+  const busy = !!scope?.busy;
   const [employee, setEmployee] = useState("");
   const [date, setDate] = useState("");
   const selectedDate = date || rules.data?.today || "";
@@ -72,17 +87,14 @@ function Management() {
     },
   });
 
-  return <section className="border-t border-border pt-6">
-    <div className="mb-4 flex items-center gap-2"><ShieldCheck className="size-5 text-primary" /><h2 className="font-display text-lg font-semibold">Admin Attendance Management</h2></div>
-    <PendingContext.Provider value={scope}>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2"><Label>User</Label><SearchSelect aria-label="Attendance user" options={(people.data ?? []).map((p) => ({ value: p.id, label: `${p.full_name}${p.employee_code ? ` (${p.employee_code})` : ""}`, hint: p.email }))} value={employee} onChange={setEmployee} placeholder={people.isLoading ? "Loading users…" : "Search users…"} disabled={scope.busy || !people.data} /></div>
-        <div className="space-y-2"><Label htmlFor="attendance-lookup-date">Attendance date</Label><Input id="attendance-lookup-date" type="date" value={selectedDate} max={rules.data?.today} onChange={(e) => setDate(e.target.value)} disabled={scope.busy} /></div>
-      </div>
-      {(people.error || records.error || rules.error) && <div className="mt-3 space-y-2 text-sm text-destructive" role="alert"><p>Attendance could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={async () => { await Promise.all([people.refetch(), records.refetch(), rules.refetch()]); }}><RefreshCw />Retry</Button></div>}
-      {employee && records.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading attendance…</p>}
-      {employee && records.data && !records.error && rules.data && <Editor key={`${employee}:${selectedDate}:${records.dataUpdatedAt}`} employee={employee} date={selectedDate} records={records.data} timezone={timezone} today={rules.data.today} onDateChanged={setDate} />}
-    </PendingContext.Provider>
+  return <section>
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="space-y-2"><Label>User</Label><SearchSelect aria-label="Attendance user" options={(people.data ?? []).map((p) => ({ value: p.id, label: `${p.full_name}${p.employee_code ? ` (${p.employee_code})` : ""}`, hint: p.email }))} value={employee} onChange={setEmployee} placeholder={people.isLoading ? "Loading users…" : "Search users…"} disabled={busy || !people.data} /></div>
+      <div className="space-y-2"><Label htmlFor="attendance-lookup-date">Attendance date</Label><Input id="attendance-lookup-date" type="date" value={selectedDate} max={rules.data?.today} onChange={(e) => setDate(e.target.value)} disabled={busy} /></div>
+    </div>
+    {(people.error || records.error || rules.error) && <div className="mt-3 space-y-2 text-sm text-destructive" role="alert"><p>Attendance could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={async () => { await Promise.all([people.refetch(), records.refetch(), rules.refetch()]); }}><RefreshCw />Retry</Button></div>}
+    {employee && records.isLoading && <p className="mt-4 text-sm text-muted-foreground">Loading attendance…</p>}
+    {employee && records.data && !records.error && rules.data && <Editor key={`${employee}:${selectedDate}:${records.dataUpdatedAt}`} employee={employee} date={selectedDate} records={records.data} timezone={timezone} today={rules.data.today} onDateChanged={setDate} />}
     {employee && <div className="mt-6 border-t border-border pt-4">
       <h3 className="font-semibold">Correction history</h3>
       {audit.isLoading ? <p className="mt-2 text-sm text-muted-foreground">Loading correction history…</p> : audit.error ? <p className="mt-2 text-sm text-destructive" role="alert">Correction history could not be loaded.</p> : !audit.data?.length ? <p className="mt-2 text-sm text-muted-foreground">No administrator corrections recorded.</p> : <ul className="mt-3 divide-y divide-border">{audit.data.map((entry) => {
@@ -158,6 +170,6 @@ function Editor({ employee, date, records, timezone, today, onDateChanged }: { e
     <p className="text-xs text-muted-foreground">Office timezone: {timezone}</p>
     <div className="space-y-2"><Label htmlFor="admin-att-reason">Correction reason (required)</Label><Textarea id="admin-att-reason" value={reason} maxLength={2000} disabled={busy} onChange={(e) => setReason(e.target.value)} /></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <Button onClick={save} disabled={!checkIn || !reason.trim()}><Save />{selected ? "Update attendance" : "Save attendance"}</Button>
+    <Button onClick={save} disabled={!checkIn || !reason.trim()}><Save />Save Changes</Button>
   </div>;
 }
