@@ -2045,6 +2045,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attendance_context: { Args: Record<PropertyKey, never>; Returns: Json }
+      attendance_location_status: {
+        Args: { _accuracy: number; _lat: number; _lon: number }
+        Returns: Json
+      }
       attendance_requires_gps: {
         Args: Record<PropertyKey, never>
         Returns: boolean

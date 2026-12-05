@@ -49,7 +49,10 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const running = React.useRef(false);
     const [pending, setPending] = React.useState(false);
     const mounted = React.useRef(true);
-    React.useEffect(() => () => { mounted.current = false; }, []);
+    React.useEffect(() => {
+      mounted.current = true;
+      return () => { mounted.current = false; };
+    }, []);
 
     const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
       if (running.current) { e.preventDefault(); return; }
@@ -59,11 +62,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         running.current = true;
         setPending(true);
         scope?.start();
-        (result as Promise<unknown>).finally(() => {
+        const finish = () => {
           running.current = false;
           scope?.end();
           if (mounted.current) setPending(false);
-        });
+        };
+        // Handle both outcomes without creating an unhandled rejected finally promise.
+        Promise.resolve(result).then(finish, finish);
       }
     };
 

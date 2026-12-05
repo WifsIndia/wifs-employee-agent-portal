@@ -5,8 +5,9 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { daysAgoISO, monthStartISO, pageHead, weekStartISO } from "@/lib/meta";
-import { downloadCSV, duration, formatDate, formatTime, todayISO } from "@/lib/format";
-import { AttendanceCard } from "@/components/AttendanceCard";
+import { downloadCSV, duration, formatDate, todayISO } from "@/lib/format";
+import { attendanceTime } from "@/lib/attendance";
+import { AttendanceCard, useAttendanceRules } from "@/components/AttendanceCard";
 import { Empty, Loading, PageHeader, StatusPill } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,8 @@ type Range = "week" | "month" | "custom";
 
 function AttendancePage() {
   const { user, hasRole } = useAuth();
+  const rules = useAttendanceRules();
+  const formatTime = (value: string | null | undefined) => attendanceTime(value, rules.data?.timezone ?? "Asia/Kolkata");
   const canSeeOthers = hasRole("admin", "hr", "manager", "ado");
   const [range, setRange] = useState<Range>("week");
   const [from, setFrom] = useState(daysAgoISO(30));
@@ -28,7 +31,7 @@ function AttendancePage() {
   const [who, setWho] = useState<"me" | "team">("me");
 
   const start = range === "week" ? weekStartISO() : range === "month" ? monthStartISO() : from;
-  const end = range === "custom" ? to : todayISO();
+  const end = range === "custom" ? to : rules.data?.today ?? todayISO();
 
   const { data, isLoading } = useQuery({
     queryKey: ["attendance", "history", user?.id, who, start, end],

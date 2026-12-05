@@ -28,3 +28,8 @@
 - [x] Add Meetings & Schedule navigation, IST month/week calendar, personal meeting lists and details.
 - [x] Add scheduling/editing/cancellation, participant selection and time-based joining.
 - [x] Verify build, existing tests and signed-in responsive UI without creating meeting test records.
+
+# Attendance recovery
+- [x] Align server GPS verdicts and exclusive location messages for check-in and check-out without changing office security settings.
+- [x] Bound GPS/network requests, repair shared button cleanup and synchronize saved attendance with duplicate protection and the office clock.
+- [x] Verify code and live function definitions without browser testing, accounts or attendance test data.
