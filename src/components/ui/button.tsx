@@ -40,10 +40,12 @@ export interface ButtonProps
   loading?: boolean;
   /** Text shown while processing; defaults to e.g. "Saving…" derived from the label. */
   loadingText?: string;
+  /** Use when a shared action hook owns the exact request lifecycle. */
+  autoLoading?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading, loadingText, onClick, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading, loadingText, autoLoading = true, onClick, disabled, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button";
     const scope = React.useContext(PendingContext);
     const running = React.useRef(false);
@@ -58,6 +60,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       if (running.current) { e.preventDefault(); return; }
       const result = onClick?.(e) as unknown;
       if (result && typeof (result as Promise<unknown>).then === "function") {
+        if (!autoLoading) {
+          // The caller's shared hook handles failures and releases loading at the response boundary.
+          Promise.resolve(result).catch(() => undefined);
+          return;
+        }
         // Block repeat clicks synchronously, then show the processing state until it settles.
         running.current = true;
         setPending(true);

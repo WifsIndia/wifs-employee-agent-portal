@@ -144,6 +144,7 @@ function Page() {
             Month: r.month.slice(0, 7), Code: codeOf(r.employee_id), Employee: nameOf(r.employee_id),
             Gross: Number(r.gross_salary).toFixed(2), Deductions: Number(r.total_deductions).toFixed(2),
             "Net payable": Number(r.net_salary).toFixed(2), Status: r.status,
+            "Attendance review": r.breakdown && typeof r.breakdown === "object" && !Array.isArray(r.breakdown) && r.breakdown["attendance_review_required"] === true ? "Required — reopen and recalculate payroll" : "",
           }));
         }
         case "tasks": {

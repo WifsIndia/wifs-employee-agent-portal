@@ -2045,6 +2045,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_save_attendance: { Args: { _payload: Json }; Returns: Json }
       attendance_context: { Args: Record<PropertyKey, never>; Returns: Json }
       attendance_location_status: {
         Args: { _accuracy: number; _lat: number; _lon: number }
@@ -2289,6 +2290,10 @@ export type Database = {
           can_view: boolean
           module: string
         }[]
+      }
+      recalculate_attendance_day: {
+        Args: { _date: string; _employee: string }
+        Returns: undefined
       }
       send_lead_follow_up_reminders: {
         Args: Record<PropertyKey, never>

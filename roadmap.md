@@ -33,3 +33,8 @@
 - [x] Align server GPS verdicts and exclusive location messages for check-in and check-out without changing office security settings.
 - [x] Bound GPS/network requests, repair shared button cleanup and synchronize saved attendance with duplicate protection and the office clock.
 - [x] Verify code and live function definitions without browser testing, accounts or attendance test data.
+
+# Admin attendance corrections
+- [x] Separate request-only Check In / Check Out loading from background refresh and verify recovery with isolated code checks.
+- [x] Add Admin/Super Admin-only manual attendance saves, required reasons, before/after audit history and recalculation using existing records.
+- [x] Add searchable user/date/session editing and synchronize attendance, dashboards, reports and payroll previews; no browser tests or test records.

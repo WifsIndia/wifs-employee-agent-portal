@@ -105,6 +105,7 @@ function Page() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           <Panel title="Salary breakdown" action={<StatusPill status={rec.status} />}>
+            {b["attendance_review_required"] === true && <p className="mb-3 rounded-md bg-warning/15 p-3 text-sm" role="alert">Attendance was corrected after this payroll was finalized. A Super Admin must reopen and recalculate it before these amounts are used.</p>}
             {!b["has_salary"] && <p className="mb-2 rounded-md bg-warning/15 p-2 text-sm">No salary is set for this employee.</p>}
             <Rows rows={[
               ["Basic salary", m("basic_salary")], ["Allowances", m("allowances")], ["Gross monthly salary", m("gross_salary")],

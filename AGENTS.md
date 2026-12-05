@@ -33,3 +33,4 @@
 - Lead assign/reassign uses the existing `business_activity` Approve flag (plus Edit on the lead); recording follow-ups needs Create + Edit — no separate role system for leads.
 - Meetings use shared records and participant links; IST scheduling and notifications stay in RPCs.
 - Bulk imports (src/lib/import*.ts, src/components/BulkImport.tsx) are Admin/Super Admin only, re-validate every row on the server (dry run before commit), never overwrite or duplicate records; customers save in one `wifs_import_customers` transaction, users per row with the auth account deleted if any later step fails — no partial records.
+- Manual attendance uses admin_save_attendance with role checks, reasons, locked session updates and audit snapshots; direct writes are revoked. Corrections rebuild daily metrics and draft payroll, flag finalized payroll for review, and shared request-only loading ends before UI refresh — preserves GPS and finalized pay.

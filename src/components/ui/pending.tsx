@@ -9,6 +9,29 @@ export interface PendingScope {
 
 export const PendingContext = React.createContext<PendingScope | null>(null);
 
+/** Request-only lifecycle, shared by controls that refresh their UI after a write. */
+export function useAsyncAction<Key extends string>() {
+  const [pending, setPending] = React.useState<Key | null>(null);
+  const running = React.useRef(false);
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  const run = React.useCallback(async <T,>(key: Key, task: () => Promise<T>): Promise<T | undefined> => {
+    if (running.current) return undefined;
+    running.current = true;
+    if (mounted.current) setPending(key);
+    try {
+      return await task();
+    } finally {
+      running.current = false;
+      if (mounted.current) setPending(null);
+    }
+  }, []);
+  return { pending, run };
+}
+
 export function usePendingScope(): PendingScope {
   const [count, setCount] = React.useState(0);
   const start = React.useCallback(() => setCount((c) => c + 1), []);

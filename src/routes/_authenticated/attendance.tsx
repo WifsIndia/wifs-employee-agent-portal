@@ -8,6 +8,7 @@ import { daysAgoISO, monthStartISO, pageHead, weekStartISO } from "@/lib/meta";
 import { downloadCSV, duration, formatDate, todayISO } from "@/lib/format";
 import { attendanceTime } from "@/lib/attendance";
 import { AttendanceCard, useAttendanceRules } from "@/components/AttendanceCard";
+import { AdminAttendanceManagement } from "@/components/AdminAttendanceManagement";
 import { Empty, Loading, PageHeader, StatusPill } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,6 +84,8 @@ function AttendancePage() {
       <div className="max-w-2xl">
         <AttendanceCard />
       </div>
+
+      <AdminAttendanceManagement />
 
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="mb-4 flex flex-wrap items-center gap-2">
