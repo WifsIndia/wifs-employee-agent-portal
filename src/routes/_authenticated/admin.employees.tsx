@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { pageHead } from "@/lib/meta";
+import { BulkImport } from "@/components/BulkImport";
 import { createEmployee, deleteEmployee } from "@/lib/employees.functions";
 import { EmployeeProfileDialog } from "@/components/EmployeeProfileDialog";
 import { ConfirmDelete } from "@/components/settings/shared";
@@ -91,7 +92,7 @@ function Page() {
       <PageHeader
         title="Users"
         description={`${q.data?.people.length ?? 0} users`}
-        action={<Button onClick={() => setCreating(true)}>Add user</Button>}
+        action={<div className="flex flex-wrap gap-2">{isAdmin && <BulkImport kind="users" onDone={() => qc.invalidateQueries({ queryKey: ["employees"] })} />}<Button onClick={() => setCreating(true)}>Add user</Button></div>}
       />
       <Input placeholder="Search by name, username, email or code" value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-sm" />
       {q.isLoading ? (

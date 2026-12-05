@@ -162,6 +162,13 @@
       "when": 1796413382604,
       "tag": "0022_fix_update_meeting_participants",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796448026013,
+      "tag": "0023_bulk_customer_import",
+      "breakpoints": true
     }
   ]
 }

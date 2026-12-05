@@ -2363,6 +2363,7 @@ export type Database = {
         Returns: boolean
       }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }
+      wifs_import_customers: { Args: { _rows: Json }; Returns: Json }
       wifs_reassign_lead: {
         Args: { _lead: string; _owner: string; _reason?: string }
         Returns: Json
