@@ -21,7 +21,7 @@
 - Processing/locking state for actions lives in the shared Button (async onClick → spinner, disabled, no repeat), Switch, Dialog (can't close mid-request) and ConfirmDelete; pages must return the promise from their handlers instead of adding per-page busy flags.
 - Menu items and page gates come from `my_permissions` View flags via `usePermissions`/`RequireModule` (Super Admin always passes); never hard-code modules per role — Roles & Permissions must drive every portal while RLS stays the enforcement.
 - Leave rules (types, balances, notice, half-day, working days) read the employee's assigned `leave_policy_id` policy; the legacy `leave_policies` table is used only when no policy is assigned.
-- Each `attendance` row is one session (many per day, at most one open); open sessions are closed by the hourly `auto_close_open_attendance` job at that day's office end (or end of day if started after closing) and flagged `auto_checked_out` — idempotent and catches missed runs.
+- Each `attendance` row is one session (≤1 open); the hourly `auto_close_open_attendance` job closes open ones at office end and flags `auto_checked_out`.
 - Timed reminders are SQL functions run by pg_cron that insert into `notifications` with `expires_at` and a unique `reminder_key` — no duplicate notification system and no resends.
 - Attendance clients get GPS rules/clock from attendance_context and verdicts from attendance_location_status (same validator as writes); requests have deadlines and per-user locks serialize actions.
 - Employee reports resolve supervisors from the RLS-scoped employee list via manager_id and employee_managers, avoiding fragile self-embedding and keeping names within the same visibility boundary.
