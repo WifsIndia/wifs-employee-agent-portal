@@ -117,11 +117,15 @@ export function DashboardCards() {
           count(activeQ()),
           count(activeQ().lt("next_follow_up", today)),
           count(activeQ().eq("next_follow_up", today)),
-          count(activeQ().eq("owner_id", uid)),
+          // Same rule as the lead list: owner or any assigned user, each lead counted once, within RLS visibility.
+          supabase.from("lead_assignees").select("lead_id").eq("user_id", uid).then(must).then(async (links) => {
+            const ids = [...new Set((links as { lead_id: string }[]).map((l) => l.lead_id))];
+            return count(ids.length ? activeQ().or(`owner_id.eq.${uid},id.in.(${ids.join(",")})`) : activeQ().eq("owner_id", uid));
+          }),
         ]);
         return {
           value: active, hint: overdue ? `${overdue} overdue follow-ups` : `${dueToday} due today`,
-          stats: [{ label: "Active", value: active }, { label: "Overdue", value: overdue }, { label: "Due today", value: dueToday }, { label: "Owned by me", value: mine }],
+          stats: [{ label: "Active", value: active }, { label: "Overdue", value: overdue }, { label: "Due today", value: dueToday }, { label: "Assigned to me", value: mine }],
           rows: rows.map((x) => ({ id: x.id, title: `${x.lead_code} · ${x.product_interest}`, sub: x.next_follow_up ? `Follow-up ${formatDate(x.next_follow_up)}` : undefined, status: x.status })),
         };
       },

@@ -2439,6 +2439,10 @@ export type Database = {
         Args: { _lead: string; _viewer: string }
         Returns: boolean
       }
+      wifs_mobile_duplicate_state: {
+        Args: { _alternate: string; _exclude: string; _mobile: string }
+        Returns: string
+      }
       wifs_reassign_lead: {
         Args: { _lead: string; _owner: string; _reason?: string }
         Returns: Json

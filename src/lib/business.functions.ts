@@ -45,6 +45,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
 });
 
 function saveError(message: string) {
+  if (message.includes("DUPLICATE_MOBILE_RESTRICTED")) return "A customer with this mobile number already exists in WIFS but is not assigned to you. Ask an Admin to give you access instead of creating a duplicate.";
   if (message.includes("DUPLICATE_MOBILE")) return "A visible customer has this mobile. Select them or explicitly confirm a separate customer.";
   if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
   if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose an active WIFS employee who shares a company with you as the referral.";
