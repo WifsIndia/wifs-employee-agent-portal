@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ function Page() {
       return { view: isSuper || !!p?.can_view, edit: isSuper || !!p?.can_edit };
     },
   });
+  const userRoles = useUserRoles().data ?? {};
   const people = useQuery({
     queryKey: ["payroll-people"],
     enabled: !!perms.data?.view,
@@ -86,7 +88,7 @@ function Page() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {(people.data?.length ?? 0) > 1 && <Field label="Employee">
             <NativeSelect value={emp} onChange={(e) => setEmp(e.target.value)}>
-              {(people.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}{p.employee_code ? ` (${p.employee_code})` : ""}</option>)}
+              {orderUsers(people.data ?? [], userRoles, (p) => p.id, (p) => p.full_name).map((p) => <option key={p.id} value={p.id}>{p.full_name}{p.employee_code ? ` (${p.employee_code})` : ""}{userRoles[p.id] ? ` · ${ROLE_NAMES[userRoles[p.id]!]}` : ""}</option>)}
             </NativeSelect>
           </Field>}
           <Field label="Month"><Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} /></Field>

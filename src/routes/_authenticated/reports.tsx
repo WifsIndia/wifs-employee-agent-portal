@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,7 +76,8 @@ function Page() {
     },
   });
 
-  const people = scope.data?.people ?? [];
+  const roles = useUserRoles().data ?? {};
+  const people = orderUsers(scope.data?.people ?? [], roles, (p) => p.id, (p) => p.full_name);
   const managerLinks = scope.data?.managers ?? [];
   const companyName = useMemo(() => new Map((scope.data?.companies ?? []).map((c) => [c.id, c.name])), [scope.data]);
   const companiesOf = (id: string) =>
@@ -201,7 +203,7 @@ function Page() {
           <div className="flex flex-col gap-1"><Label>Employee</Label>
             <select className={sel} value={emp} onChange={(e) => setEmp(e.target.value)}>
               <option value="">All</option>
-              {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
+              {people.map((p) => <option key={p.id} value={p.id}>{p.full_name}{roles[p.id] ? ` · ${ROLE_NAMES[roles[p.id]!]}` : ""}</option>)}
             </select>
           </div>
         )}

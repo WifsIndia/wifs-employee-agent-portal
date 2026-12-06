@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
+import { assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
 // histories and duplicate warnings never silently stop at the first page.
@@ -22,11 +22,12 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   const db = context.supabase;
   const { data: allowed, error } = await db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "view" });
   if (error) throw error;
-  const empty = { allowed: false, customers: [], leads: [], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, assign: false, userId: context.userId };
+  const empty = { allowed: false, customers: [], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, assign: false, userId: context.userId };
   if (!allowed) return empty;
-  const [customers, leads, activities, history, people, permissions, create, assign] = await Promise.all([
+  const [customers, leads, assignees, activities, history, people, permissions, create, assign] = await Promise.all([
     allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    allRows((from, to) => db.from("lead_assignees").select("lead_id, user_id").order("lead_id").order("user_id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_history").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_people").order("id").range(from, to)),
@@ -40,7 +41,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, customers, leads, activities, history, people, access, create: !!create.data, assign: !!assign.data, userId: context.userId };
+  return { allowed: true, customers, leads, assignees, activities, history, people, access, create: !!create.data, assign: !!assign.data, userId: context.userId };
 });
 
 function saveError(message: string) {
@@ -48,6 +49,8 @@ function saveError(message: string) {
   if (message.includes("INVALID_LEAD_OWNER")) return "Choose an active lead owner within your permitted company and reporting scope.";
   if (message.includes("INVALID_LEAD_REFERRAL")) return "Choose an active WIFS employee who shares a company with you as the referral.";
   if (message.includes("ASSIGN_NOT_ALLOWED")) return "Your role is not allowed to assign or reassign this lead.";
+  if (message.includes("ASSIGNEE_REQUIRED")) return "Assign the lead to at least one user.";
+  if (message.includes("TOO_MANY_ASSIGNEES")) return "A lead can be assigned to at most 50 users.";
   if (message.includes("SAME_OWNER")) return "This employee already owns the lead.";
   if (message.includes("LEAD_CLOSED")) return "This lead is already converted or lost. Edit the lead status first if it must be reopened.";
   if (message.includes("NEXT_FOLLOW_UP_REQUIRED")) return "Enter the next action and next follow-up date.";
@@ -80,6 +83,11 @@ export const editLead = createServerFn({ method: "POST" }).middleware([requireSu
   const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;
+});
+export const setLeadAssignees = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => assigneesInput.parse(d)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc("wifs_set_lead_assignees", { _lead: data.lead_id, _users: data.user_ids });
+  if (r.error) throw new Error(saveError(r.error.message));
+  return { ok: true };
 });
 export const recordFollowUp = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((d) => recordFollowUpInput.parse(d)).handler(async ({ data, context }) => {
   const r = await context.supabase.rpc("wifs_record_follow_up", { _payload: data });

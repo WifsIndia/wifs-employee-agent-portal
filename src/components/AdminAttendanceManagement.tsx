@@ -89,7 +89,7 @@ function Management() {
 
   return <section>
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="space-y-2"><Label>User</Label><SearchSelect aria-label="Attendance user" options={(people.data ?? []).map((p) => ({ value: p.id, label: `${p.full_name}${p.employee_code ? ` (${p.employee_code})` : ""}`, hint: p.email }))} value={employee} onChange={setEmployee} placeholder={people.isLoading ? "Loading users…" : "Search users…"} disabled={busy || !people.data} /></div>
+      <div className="space-y-2"><Label>User</Label><SearchSelect byRole aria-label="Attendance user" options={(people.data ?? []).map((p) => ({ value: p.id, label: `${p.full_name}${p.employee_code ? ` (${p.employee_code})` : ""}`, hint: p.email }))} value={employee} onChange={setEmployee} placeholder={people.isLoading ? "Loading users…" : "Search users…"} disabled={busy || !people.data} /></div>
       <div className="space-y-2"><Label htmlFor="attendance-lookup-date">Attendance date</Label><Input id="attendance-lookup-date" type="date" value={selectedDate} max={rules.data?.today} onChange={(e) => setDate(e.target.value)} disabled={busy} /></div>
     </div>
     {(people.error || records.error || rules.error) && <div className="mt-3 space-y-2 text-sm text-destructive" role="alert"><p>Attendance could not be loaded. Check your connection and try again.</p><Button variant="outline" onClick={async () => { await Promise.all([people.refetch(), records.refetch(), rules.refetch()]); }}><RefreshCw />Retry</Button></div>}

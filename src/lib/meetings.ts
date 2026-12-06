@@ -3,6 +3,14 @@ import type { Database } from "@/integrations/supabase/types";
 export type Meeting = Database["public"]["Tables"]["meetings"]["Row"];
 export type MeetingParticipant = Database["public"]["Tables"]["meeting_participants"]["Row"];
 export type MeetingPerson = { id: string; full_name: string; email: string };
+export type MeetingType = "online" | "offline";
+/** Meetings saved before the type existed are treated as online (they always had a link). */
+export function meetingType(meeting: Pick<Meeting, "meeting_type">): MeetingType {
+  return meeting.meeting_type === "offline" ? "offline" : "online";
+}
+export function meetingPlace(meeting: Pick<Meeting, "meeting_type" | "meeting_link" | "meeting_location">): string {
+  return meetingType(meeting) === "offline" ? `Offline · ${meeting.meeting_location ?? "Location not set"}` : meeting.meeting_link;
+}
 export type EffectiveMeetingStatus = "upcoming" | "ongoing" | "completed" | "cancelled";
 
 const IST = "Asia/Kolkata";

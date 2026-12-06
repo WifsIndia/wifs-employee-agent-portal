@@ -191,7 +191,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
             {!canRole && <p className="text-xs text-muted-foreground">{isSelf ? "You can't change your own role." : "Only Admin can change roles."}</p>}
           </Field>
           <Field label={f.role === "agent" ? "Assigned ADOs / reporting managers" : "Reporting managers"} className="sm:col-span-2">
-            <MultiSearchSelect aria-label="Reporting managers" disabled={!canManagers} value={managers} onChange={setManagers}
+            <MultiSearchSelect byRole aria-label="Reporting managers" disabled={!canManagers} value={managers} onChange={setManagers}
               placeholder="Search users…"
               options={supervisors.map((m) => ({ value: m.id, label: m.full_name, hint: ROLE_LABELS[m.role] }))} />
             <p className="text-xs text-muted-foreground">

@@ -119,7 +119,7 @@ function TasksPage() {
           </Button>
         ))}
         {canFilterEmp && !mineOnly && (
-          <SearchSelect aria-label="Filter by employee" noneLabel="All employees" value={emp} onChange={setEmp} className="w-full sm:w-56"
+          <SearchSelect byRole aria-label="Filter by employee" noneLabel="All employees" value={emp} onChange={setEmp} className="w-full sm:w-56"
             options={assignees.map(([id, name]) => ({ value: id, label: name }))} />
         )}
         {canManage && (
@@ -284,7 +284,7 @@ function TaskForm({ task, onClose }: { task: TaskRow | null; onClose: () => void
             <Textarea value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} maxLength={4000} />
           </Field>
           <Field label="Assign to">
-            <MultiSearchSelect aria-label="Assignees" value={f.assignee_ids} onChange={(v) => setF({ ...f, assignee_ids: v })}
+            <MultiSearchSelect byRole aria-label="Assignees" value={f.assignee_ids} onChange={(v) => setF({ ...f, assignee_ids: v })}
               placeholder={people.data?.length ? "Search employees…" : "No team members available"}
               options={[
                 ...(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name, hint: p.employee_code ?? undefined })),

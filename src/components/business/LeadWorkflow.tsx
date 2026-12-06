@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, CalendarClock, CheckCircle2, PhoneCall, UserRoundCog, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -104,13 +105,14 @@ export function ReassignDialog({ lead, data, onClose }: { lead: Lead; data: Busi
   const [search, setSearch] = useState(""); const [owner, setOwner] = useState(""); const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState(false); const [error, setError] = useState("");
   const save = useServerFn(reassignLead); const refresh = useRefresh();
-  const candidates = data.people.filter((p) => p.assignable && p.id !== lead.owner_id);
+  const roles = useUserRoles().data ?? {};
+  const candidates = orderUsers(data.people.filter((p) => p.assignable && p.id !== lead.owner_id), roles, (p) => p.id, (p) => p.full_name);
   const picked = candidates.find((p) => p.id === owner);
   return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{confirming ? "Confirm reassignment" : "Reassign lead"}</DialogTitle><DialogDescription>{lead.lead_code} · current owner {personName(data, lead.owner_id)}</DialogDescription></DialogHeader>
     {!confirming ? <>
       <Field title="Search eligible employees">{(id) => <Input id={id} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, employee code, designation or team" />}</Field>
       <p className="text-xs text-muted-foreground">Only active employees with Business Activity access inside your company and reporting scope are listed.</p>
-      <ul className="max-h-72 space-y-1 overflow-y-auto" aria-label="Eligible employees">{candidates.filter((p) => matches(p, search)).map((p) => <li key={p.id}><button type="button" onClick={() => setOwner(p.id)} aria-pressed={owner === p.id} className={`w-full rounded-md border px-3 py-2 text-left text-sm ${owner === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-semibold">{p.full_name}</span>{p.employee_code && <span className="text-muted-foreground"> · {p.employee_code}</span>}<span className="block text-xs text-muted-foreground">{[p.designation, p.department, p.manager_name && `Reports to ${p.manager_name}`].filter(Boolean).join(" · ") || "No team details"}{!p.can_follow_up && " · View only — cannot record follow-ups"}</span></button></li>)}</ul>
+      <ul className="max-h-72 space-y-1 overflow-y-auto" aria-label="Eligible employees">{candidates.filter((p) => matches(p, search)).map((p) => <li key={p.id}><button type="button" onClick={() => setOwner(p.id)} aria-pressed={owner === p.id} className={`w-full rounded-md border px-3 py-2 text-left text-sm ${owner === p.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"}`}><span className="font-semibold">{p.full_name}</span>{roles[p.id] && <span className="ml-2 text-xs text-muted-foreground">{ROLE_NAMES[roles[p.id]!]}</span>}{p.employee_code && <span className="text-muted-foreground"> · {p.employee_code}</span>}<span className="block text-xs text-muted-foreground">{[p.designation, p.department, p.manager_name && `Reports to ${p.manager_name}`].filter(Boolean).join(" · ") || "No team details"}{!p.can_follow_up && " · View only — cannot record follow-ups"}</span></button></li>)}</ul>
       {!candidates.some((p) => matches(p, search)) && <p className="text-sm text-muted-foreground">No eligible employees match.</p>}
       <Field title="Reason or handover note">{(id) => <Textarea id={id} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />}</Field>
       <Button disabled={!picked} onClick={() => setConfirming(true)}>Continue</Button>
@@ -125,12 +127,13 @@ export function ReassignDialog({ lead, data, onClose }: { lead: Lead; data: Busi
   </DialogContent></Dialog>;
 }
 
-const EVENT_LABELS: Record<string, string> = { CREATED: "Lead created", REASSIGNED: "Lead reassigned", RESCHEDULED: "Follow-up rescheduled", FOLLOW_UP_RECORDED: "Follow-up recorded", STATUS_CHANGED: "Status changed", UPDATED: "Lead updated" };
+const EVENT_LABELS: Record<string, string> = { CREATED: "Lead created", REASSIGNED: "Lead reassigned", RESCHEDULED: "Follow-up rescheduled", FOLLOW_UP_RECORDED: "Follow-up recorded", STATUS_CHANGED: "Status changed", UPDATED: "Lead updated", ASSIGNEE_ADDED: "User assigned", ASSIGNEE_REMOVED: "User unassigned" };
 export function LeadHistoryList({ history, data }: { history: LeadHistory[]; data: BusinessData }) {
   if (!history.length) return <p className="py-4 text-sm text-muted-foreground">No history recorded yet.</p>;
   return <ol className="divide-y divide-border">{history.map((h) => {
     const parts = [
       h.event === "REASSIGNED" || h.event === "CREATED" ? (h.event === "CREATED" ? `Owner: ${personName(data, h.to_owner_id)}` : `${personName(data, h.from_owner_id)} → ${personName(data, h.to_owner_id)}`) : null,
+      h.event === "ASSIGNEE_ADDED" ? personName(data, h.to_owner_id) : h.event === "ASSIGNEE_REMOVED" ? personName(data, h.from_owner_id) : null,
       h.from_status !== h.to_status && h.to_status ? `Status: ${h.from_status ? `${label(h.from_status)} → ` : ""}${label(h.to_status)}` : null,
       h.event !== "CREATED" && h.from_follow_up !== h.to_follow_up ? `Follow-up: ${h.from_follow_up ? formatDate(h.from_follow_up) : "none"} → ${h.to_follow_up ? formatDate(h.to_follow_up) : "none"}` : h.event === "CREATED" && h.to_follow_up ? `Follow-up: ${formatDate(h.to_follow_up)}` : null,
       h.event !== "CREATED" && h.from_next_action !== h.to_next_action && h.to_next_action ? `Next action: ${h.to_next_action}` : null,

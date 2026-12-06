@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Meeting, MeetingParticipant, MeetingPerson } from "@/lib/meetings";
-import { addDays, isValidMeetingUrl, istDateKey, meetingStartMs } from "@/lib/meetings";
+import type { Meeting, MeetingParticipant, MeetingPerson, MeetingType } from "@/lib/meetings";
+import { addDays, isValidMeetingUrl, istDateKey, meetingStartMs, meetingType } from "@/lib/meetings";
 import { MultiSearchSelect } from "@/components/ui/search-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface Draft {
+  meeting_type: MeetingType | "";
+  meeting_location: string;
   title: string;
   description: string;
   meeting_date: string;
@@ -34,6 +36,8 @@ export function MeetingFormDialog({
   onSaved: (id: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => meeting ? {
+    meeting_type: meetingType(meeting),
+    meeting_location: meeting.meeting_location ?? "",
     title: meeting.title,
     description: meeting.description ?? "",
     meeting_date: meeting.meeting_date,
@@ -42,6 +46,8 @@ export function MeetingFormDialog({
     meeting_link: meeting.meeting_link,
     participant_ids: participants.map((p) => p.employee_id),
   } : {
+    meeting_type: "",
+    meeting_location: "",
     title: "",
     description: "",
     meeting_date: addDays(istDateKey(), 1),
@@ -64,8 +70,11 @@ export function MeetingFormDialog({
 
   const save = async () => {
     const title = draft.title.trim();
-    const link = draft.meeting_link.trim();
+    const online = draft.meeting_type === "online";
+    const link = online ? draft.meeting_link.trim() : "";
     const payload = {
+      meeting_type: draft.meeting_type,
+      meeting_location: online ? null : draft.meeting_location.trim(),
       title,
       description: draft.description.trim() || null,
       meeting_date: draft.meeting_date,
@@ -95,6 +104,30 @@ export function MeetingFormDialog({
         </DialogHeader>
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
+            <Label id="meeting-type-label">Meeting Type *</Label>
+            <div role="radiogroup" aria-labelledby="meeting-type-label" className="grid grid-cols-2 gap-2">
+              {(["online", "offline"] as const).map((t) => (
+                <Button key={t} type="button" role="radio" aria-checked={draft.meeting_type === t}
+                  variant={draft.meeting_type === t ? "default" : "outline"} onClick={() => set("meeting_type", t)}>
+                  {t === "online" ? "Online" : "Offline"}
+                </Button>
+              ))}
+            </div>
+          </div>
+          {draft.meeting_type === "online" && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="meeting-link">Meeting Link *</Label>
+              <Input id="meeting-link" type="url" value={draft.meeting_link} maxLength={2048} onChange={(e) => set("meeting_link", e.target.value)} placeholder="https://meet.example.com/your-meeting" />
+              <p className="text-xs text-muted-foreground">Paste an existing meeting URL. No link is generated automatically.</p>
+            </div>
+          )}
+          {draft.meeting_type === "offline" && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="meeting-location">Meeting Location *</Label>
+              <Input id="meeting-location" value={draft.meeting_location} maxLength={500} onChange={(e) => set("meeting_location", e.target.value)} placeholder="e.g. Pune office, Conference Room 2" />
+            </div>
+          )}
+          <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="meeting-title">Meeting Title *</Label>
             <Input id="meeting-title" value={draft.title} maxLength={200} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Monthly team review" />
           </div>
@@ -115,13 +148,9 @@ export function MeetingFormDialog({
             <Input id="meeting-end" type="time" value={draft.end_time} onChange={(e) => set("end_time", e.target.value)} />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="meeting-link">Meeting Link *</Label>
-            <Input id="meeting-link" type="url" value={draft.meeting_link} maxLength={2048} onChange={(e) => set("meeting_link", e.target.value)} placeholder="https://meet.example.com/your-meeting" />
-            <p className="text-xs text-muted-foreground">Paste an existing meeting URL. No link is generated automatically.</p>
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
             <Label>Participants *</Label>
             <MultiSearchSelect
+              byRole
               aria-label="Meeting participants"
               options={people.map((p) => ({ value: p.id, label: p.full_name, hint: p.email }))}
               value={draft.participant_ids}
@@ -144,7 +173,9 @@ function validateDraft(draft: Draft): string | null {
   if (!draft.title.trim()) return "Meeting title is required.";
   if (!draft.meeting_date || !draft.start_time || !draft.end_time) return "Date, start time and end time are required.";
   if (draft.end_time <= draft.start_time) return "End time must be later than start time.";
-  if (!isValidMeetingUrl(draft.meeting_link.trim())) return "Enter a valid meeting URL beginning with http:// or https://.";
+  if (!draft.meeting_type) return "Choose Online or Offline as the meeting type.";
+  if (draft.meeting_type === "offline" && !draft.meeting_location.trim()) return "Enter the meeting location.";
+  if (draft.meeting_type === "online" && !isValidMeetingUrl(draft.meeting_link.trim())) return "Enter a valid meeting URL beginning with http:// or https://.";
   if (!draft.participant_ids.length) return "Select at least one participant.";
   const scheduledStart = meetingStartMs({ meeting_date: draft.meeting_date, start_time: draft.start_time });
   if (scheduledStart <= Date.now()) return "Meetings cannot be scheduled in the past (IST).";

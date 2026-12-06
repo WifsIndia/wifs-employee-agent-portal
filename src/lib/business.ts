@@ -63,10 +63,11 @@ export const leadFields = z.object({
   lead_source: z.string().trim().max(200).default(""), next_follow_up: followUpInput.default(""),
   next_action: z.string().trim().max(500).default(""),
   notes: z.string().trim().max(5000).default(""),
+  assignee_ids: z.array(z.string().uuid()).max(50).default([]),
 });
 export const leadInput = leadFields.extend({ customer_id: z.string().uuid().optional(), customer: customerInput.omit({ id: true }).optional() })
   .refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");
-export const leadEditInput = leadFields.omit({ owner_id: true }).extend({ id: z.string().uuid() });
+export const leadEditInput = leadFields.omit({ owner_id: true, assignee_ids: true }).extend({ id: z.string().uuid() });
 export const recordFollowUpInput = z.object({
   lead_id: z.string().uuid(), interaction_type: z.enum(INTERACTIONS), outcome: z.enum(OUTCOMES),
   interaction_at: z.string().datetime({ offset: true }).refine((s) => Date.parse(s) <= Date.now() + 5 * 60000, "Interaction date and time cannot be in the future"),
@@ -82,4 +83,5 @@ export const rescheduleInput = z.object({
   lead_id: z.string().uuid(), next_follow_up: followUpInput.refine(Boolean, "Choose the new follow-up date"),
   next_action: z.string().trim().min(1, "Enter the next action").max(500), reason: z.string().trim().max(1000).default(""),
 });
+export const assigneesInput = z.object({ lead_id: z.string().uuid(), user_ids: z.array(z.string().uuid()).min(1, "Assign at least one user").max(50) });
 export const reassignInput = z.object({ lead_id: z.string().uuid(), owner_id: z.string().uuid(), reason: z.string().trim().max(1000).default("") });

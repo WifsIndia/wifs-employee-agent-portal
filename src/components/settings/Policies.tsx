@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Pencil, Plus } from "lucide-react";
@@ -301,6 +302,7 @@ function PolicyDialog({ init, onClose, onSaved }: { init: { set: Partial<PSet>; 
   };
   const wd = s.working_days ?? [];
   const notify = s.notify_user_ids ?? [];
+  const roles = useUserRoles().data ?? {};
   const people = useQuery({
     queryKey: ["policy-notify-people"],
     queryFn: async () => (await supabase.from("profiles").select("id, full_name, designation").eq("status", "active").order("full_name")).data ?? [],
@@ -324,10 +326,10 @@ function PolicyDialog({ init, onClose, onSaved }: { init: { set: Partial<PSet>; 
             <p className="mb-1 text-sm font-medium">Also notify when leave is requested</p>
             <p className="mb-2 text-xs text-muted-foreground">The employee's manager is always notified. People listed here are notified too, but only for employees they are allowed to see.</p>
             <div className="max-h-40 overflow-y-auto rounded-md border border-border p-2">
-              {(people.data ?? []).map((u) => (
+              {orderUsers(people.data ?? [], roles, (u) => u.id, (u) => u.full_name).map((u) => (
                 <label key={u.id} className="flex items-center gap-2 py-1 text-sm">
                   <Checkbox checked={notify.includes(u.id)} onCheckedChange={(v) => setS({ ...s, notify_user_ids: v ? [...notify, u.id] : notify.filter((x) => x !== u.id) })} />
-                  <span className="min-w-0 break-words">{u.full_name}{u.designation ? ` · ${u.designation}` : ""}</span>
+                  <span className="min-w-0 break-words">{u.full_name}{roles[u.id] ? ` · ${ROLE_NAMES[roles[u.id]!]}` : ""}{u.designation ? ` · ${u.designation}` : ""}</span>
                 </label>))}
             </div>
           </div>

@@ -702,6 +702,50 @@ export type Database = {
           },
         ]
       }
+      lead_assignees: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          lead_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          lead_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          lead_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_assignees_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_assignees_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_history: {
         Row: {
           activity_id: string | null
@@ -1150,6 +1194,8 @@ export type Database = {
           id: string
           meeting_date: string
           meeting_link: string
+          meeting_location: string | null
+          meeting_type: string
           start_time: string
           status: string
           title: string
@@ -1163,7 +1209,9 @@ export type Database = {
           end_time: string
           id?: string
           meeting_date: string
-          meeting_link: string
+          meeting_link?: string
+          meeting_location?: string | null
+          meeting_type?: string
           start_time: string
           status?: string
           title: string
@@ -1177,6 +1225,8 @@ export type Database = {
           id?: string
           meeting_date?: string
           meeting_link?: string
+          meeting_location?: string | null
+          meeting_type?: string
           start_time?: string
           status?: string
           title?: string
@@ -2328,6 +2378,13 @@ export type Database = {
       }
       shares_company: { Args: { _a: string; _b: string }; Returns: boolean }
       update_meeting: { Args: { _payload: Json }; Returns: string }
+      user_role_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+        }[]
+      }
       wifs_audience_ok: {
         Args: {
           _all_companies: boolean
@@ -2373,7 +2430,15 @@ export type Database = {
         Returns: boolean
       }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }
+      wifs_customer_visible: {
+        Args: { _customer: string; _viewer: string }
+        Returns: boolean
+      }
       wifs_import_customers: { Args: { _rows: Json }; Returns: Json }
+      wifs_lead_visible: {
+        Args: { _lead: string; _viewer: string }
+        Returns: boolean
+      }
       wifs_reassign_lead: {
         Args: { _lead: string; _owner: string; _reason?: string }
         Returns: Json
@@ -2389,6 +2454,10 @@ export type Database = {
         Returns: string
       }
       wifs_save_customer: { Args: { _payload: Json }; Returns: string }
+      wifs_set_lead_assignees: {
+        Args: { _lead: string; _users: string[] }
+        Returns: Json
+      }
       working_day_count: {
         Args: { _end: string; _location?: string; _start: string }
         Returns: number

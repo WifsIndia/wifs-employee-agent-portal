@@ -3,7 +3,7 @@ import { CalendarDays, Clock3, ExternalLink, Link2, Pencil, UserRound, UsersRoun
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Meeting, MeetingParticipant, MeetingPerson } from "@/lib/meetings";
-import { formatMeetingDate, isValidMeetingUrl, meetingStartMs, meetingStatus, meetingTimeRange } from "@/lib/meetings";
+import { formatMeetingDate, isValidMeetingUrl, meetingType, meetingStartMs, meetingStatus, meetingTimeRange } from "@/lib/meetings";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -46,7 +46,8 @@ export function MeetingDetailsDialog({
   const [busy, setBusy] = useState(false);
   const status = meetingStatus(meeting, now);
   const canManage = meeting.created_by === userId || isAdmin;
-  const canJoin = status === "ongoing" && isValidMeetingUrl(meeting.meeting_link);
+  const offline = meetingType(meeting) === "offline";
+  const canJoin = !offline && status === "ongoing" && isValidMeetingUrl(meeting.meeting_link);
   const person = (id: string) => people.find((p) => p.id === id);
   const creator = person(meeting.created_by);
 
@@ -77,7 +78,7 @@ export function MeetingDetailsDialog({
           <div className="flex min-w-0 gap-2"><CalendarDays className="mt-0.5 size-4 shrink-0 text-primary" /><div><p className="font-medium">Date</p><p className="text-muted-foreground">{formatMeetingDate(meeting.meeting_date)}</p></div></div>
           <div className="flex min-w-0 gap-2"><Clock3 className="mt-0.5 size-4 shrink-0 text-primary" /><div><p className="font-medium">Time</p><p className="text-muted-foreground">{meetingTimeRange(meeting)} IST</p></div></div>
           <div className="flex min-w-0 gap-2"><UserRound className="mt-0.5 size-4 shrink-0 text-primary" /><div><p className="font-medium">Created by</p><p className="break-words text-muted-foreground">{creator?.full_name ?? "User"}{creator?.email ? ` (${creator.email})` : ""}</p></div></div>
-          <div className="flex min-w-0 gap-2"><Link2 className="mt-0.5 size-4 shrink-0 text-primary" /><div className="min-w-0"><p className="font-medium">Meeting link</p><p className="break-all text-muted-foreground">{meeting.meeting_link}</p></div></div>
+          <div className="flex min-w-0 gap-2"><Link2 className="mt-0.5 size-4 shrink-0 text-primary" /><div className="min-w-0"><p className="font-medium">{offline ? "Offline meeting · Location" : "Online meeting · Link"}</p><p className="break-all text-muted-foreground">{offline ? meeting.meeting_location : meeting.meeting_link}</p></div></div>
         </div>
         {meeting.description && <div><p className="mb-1 text-sm font-medium">Description / Agenda</p><p className="whitespace-pre-wrap break-words rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">{meeting.description}</p></div>}
         <div>
@@ -89,7 +90,7 @@ export function MeetingDetailsDialog({
             }) : <p className="p-3 text-sm text-muted-foreground">No participants are currently linked.</p>}
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-muted/30 p-3">
+        <div className={offline ? "hidden" : "rounded-lg border border-border bg-muted/30 p-3"}>
           {canJoin ? (
             <Button asChild className="w-full"><a href={meeting.meeting_link} target="_blank" rel="noopener noreferrer">Join Meeting <ExternalLink /></a></Button>
           ) : (

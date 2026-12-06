@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { usePermission } from "@/lib/permissions";
 import { pageHead } from "@/lib/meta";
 import type { Meeting, MeetingParticipant, MeetingPerson } from "@/lib/meetings";
-import { bySchedule, formatMeetingDate, istDateKey, meetingEndMs, meetingStartMs, meetingStatus, meetingTimeRange } from "@/lib/meetings";
+import { bySchedule, formatMeetingDate, istDateKey, meetingEndMs, meetingPlace, meetingStartMs, meetingStatus, meetingTimeRange } from "@/lib/meetings";
 import { MeetingCalendar } from "@/components/meetings/MeetingCalendar";
 import { MeetingFormDialog } from "@/components/meetings/MeetingFormDialog";
 import { MeetingDetailsDialog, MeetingStatusBadge } from "@/components/meetings/MeetingDetailsDialog";
@@ -200,7 +200,7 @@ function MeetingRow({
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2"><span className={cn("break-words font-medium", status === "cancelled" && "line-through")}>{meeting.title}</span><MeetingStatusBadge meeting={meeting} now={now} /></span>
         <span className="mt-1 block text-sm text-muted-foreground">{formatMeetingDate(meeting.meeting_date)} · {meetingTimeRange(meeting)} IST</span>
-        {!compact && <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>By {creator?.full_name ?? "User"}</span><span className="inline-flex items-center gap-1"><UsersRound className="size-3" />{participantCount} participants</span><span className="break-all">{meeting.meeting_link}</span></span>}
+        {!compact && <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>By {creator?.full_name ?? "User"}</span><span className="inline-flex items-center gap-1"><UsersRound className="size-3" />{participantCount} participants</span><span className="break-all">{meetingPlace(meeting)}</span></span>}
       </span>
       {!compact && meetingStartMs(meeting) > now && <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">View details</span>}
     </button>

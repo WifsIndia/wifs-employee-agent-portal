@@ -197,6 +197,20 @@
       "when": 1796455483996,
       "tag": "0027_align_corrected_payroll_period_salary",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796582606105,
+      "tag": "0028_meeting_type_lead_assignees_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796582750258,
+      "tag": "0029_restore_meeting_past_check",
+      "breakpoints": true
     }
   ]
 }

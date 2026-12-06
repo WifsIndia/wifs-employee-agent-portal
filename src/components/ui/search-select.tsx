@@ -2,9 +2,20 @@ import { useState } from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useUserRoles, orderUsers, ROLE_NAMES } from "@/lib/user-order";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 
 export type SelectOption = { value: string; label: string; hint?: string };
+
+/** When `byRole` is set, options are user IDs: sort by role hierarchy then name, and show the role. */
+function useRoleOrdered(options: SelectOption[], byRole: boolean | undefined): SelectOption[] {
+  const roles = useUserRoles(!!byRole).data;
+  if (!byRole || !roles) return options;
+  return orderUsers(options, roles, (o) => o.value, (o) => o.label).map((o) => {
+    const role = roles[o.value];
+    return role ? { ...o, hint: o.hint ? `${ROLE_NAMES[role]} · ${o.hint}` : ROLE_NAMES[role] } : o;
+  });
+}
 /** Value used for an "Other" choice; callers show their own text field and never save it as a record ID. */
 export const OTHER = "__other";
 
@@ -13,11 +24,12 @@ const triggerCls =
 
 /** Searchable single choice. */
 export function SearchSelect({
-  options, value, onChange, placeholder = "Select…", noneLabel, disabled, className, "aria-label": ariaLabel,
+  options: rawOptions, value, onChange, placeholder = "Select…", noneLabel, disabled, className, byRole, "aria-label": ariaLabel,
 }: {
   options: SelectOption[]; value: string | null | undefined; onChange: (v: string) => void;
-  placeholder?: string; noneLabel?: string; disabled?: boolean; className?: string; "aria-label"?: string;
+  placeholder?: string; noneLabel?: string; disabled?: boolean; className?: string; byRole?: boolean; "aria-label"?: string;
 }) {
+  const options = useRoleOrdered(rawOptions, byRole);
   const [open, setOpen] = useState(false);
   const cur = options.find((o) => o.value === value);
   return (
@@ -56,11 +68,12 @@ export function SearchSelect({
 
 /** Searchable multiple choice with optional Select all (applies only to the options listed now). */
 export function MultiSearchSelect({
-  options, value, onChange, placeholder = "Select…", selectAll, disabled, className, "aria-label": ariaLabel,
+  options: rawOptions, value, onChange, placeholder = "Select…", selectAll, disabled, className, byRole, "aria-label": ariaLabel,
 }: {
   options: SelectOption[]; value: string[]; onChange: (v: string[]) => void;
-  placeholder?: string; selectAll?: boolean; disabled?: boolean; className?: string; "aria-label"?: string;
+  placeholder?: string; selectAll?: boolean; disabled?: boolean; className?: string; byRole?: boolean; "aria-label"?: string;
 }) {
+  const options = useRoleOrdered(rawOptions, byRole);
   const [open, setOpen] = useState(false);
   const set = new Set(value);
   const toggle = (v: string) => onChange(set.has(v) ? value.filter((x) => x !== v) : [...value, v]);

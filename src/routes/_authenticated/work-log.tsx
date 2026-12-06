@@ -274,7 +274,7 @@ function TeamLogs({ uid }: { uid: string }) {
       title="Team work logs"
       action={
         <div className="flex flex-wrap gap-2">
-          <SearchSelect aria-label="Filter by employee" noneLabel="All employees" value={emp} onChange={setEmp} className="w-full sm:w-52"
+          <SearchSelect byRole aria-label="Filter by employee" noneLabel="All employees" value={emp} onChange={setEmp} className="w-full sm:w-52"
             options={(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name, hint: p.employee_code ?? undefined }))} />
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-auto" />
         </div>
@@ -338,7 +338,7 @@ function Diary({ uid, today, canSeeTeam }: { uid: string; today: string; canSeeT
       action={
         <div className="flex flex-wrap gap-2">
           {canSeeTeam && (
-            <SearchSelect aria-label="Employee" value={emp} onChange={setEmp} noneLabel="Me" className="w-full sm:w-56"
+            <SearchSelect byRole aria-label="Employee" value={emp} onChange={setEmp} noneLabel="Me" className="w-full sm:w-56"
               options={(people.data ?? []).map((p) => ({ value: p.id, label: p.full_name, hint: p.employee_code ?? undefined }))} />
           )}
           <Input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value || today)} className="w-auto" />
