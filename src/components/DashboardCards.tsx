@@ -91,7 +91,7 @@ export function DashboardCards() {
     });
   }
 
-  if (can("business_activity")) {
+  if (can("customers")) {
     defs.push({
       key: "customers", title: isLead ? "Customers" : "My customers", icon: Contact, tone: TONES.teal, to: "/customers",
       load: async () => {
@@ -108,6 +108,9 @@ export function DashboardCards() {
         };
       },
     });
+  }
+
+  if (can("leads")) {
     defs.push({
       key: "leads", title: isLead ? "Leads" : "My leads", icon: Target, tone: TONES.amber, to: "/leads", search: { due: "overdue" },
       load: async () => {

@@ -92,14 +92,49 @@ export function StaffSection() {
 }
 
 /* ---------------- Roles & Permissions ---------------- */
-export const MODULES: [string, string][] = [
-  ["dashboard", "Dashboard"], ["staff", "Staff"], ["employees", "Users"], ["attendance", "Attendance"],
-  ["locations", "Locations"], ["tasks", "Tasks"], ["work_logs", "Work Logs"], ["leave", "Leave"],
-  ["payroll", "Payroll"], ["reports", "Reports"], ["documents", "Documents"], ["announcements", "Announcements"],
-  ["notifications", "Notifications"], ["companies", "Companies"], ["business_activity", "Business Activity"],
-  ["audit_logs", "Audit Logs"], ["settings", "Settings"], ["roles", "Roles & Permissions"], ["useful_links", "Useful Links"], ["tutorials", "Tutorial Videos"], ["meetings", "Meetings & Schedule"],
-];
 const ACTIONS = ["can_view", "can_create", "can_edit", "can_delete", "can_approve"] as const;
+type ModuleDef = { key: string; label: string; note?: string; actions?: Partial<Record<(typeof ACTIONS)[number], string>> };
+/** Every permission module the app checks, grouped as on the Roles & Permissions page. Keys match my_permissions / has_permission. */
+export const MODULE_GROUPS: { title: string; modules: ModuleDef[] }[] = [
+  { title: "General", modules: [
+    { key: "dashboard", label: "Dashboard" },
+    { key: "notifications", label: "Notifications" },
+  ] },
+  { title: "People", modules: [
+    { key: "employees", label: "Users", note: "Account management page (Super Admin, Admin and HR only)." },
+    { key: "staff", label: "Team", note: "Team page and reporting hierarchy." },
+  ] },
+  { title: "Work", modules: [
+    { key: "attendance", label: "Attendance" },
+    { key: "leave", label: "Leave & Approvals", actions: { can_approve: "Approve leave" } },
+    { key: "tasks", label: "Tasks" },
+    { key: "work_logs", label: "Work Log" },
+    { key: "meetings", label: "Meetings & Schedule", note: "Create = schedule meetings. Creators and administrators can edit or cancel." },
+  ] },
+  { title: "Business", modules: [
+    { key: "customers", label: "Customers", note: "Records stay limited to customers the user may see. Import is Admin / Super Admin only.", actions: { can_approve: "" } },
+    { key: "leads", label: "Leads", note: "View includes follow-ups. Create + Edit = record follow-ups and reschedule. Records stay limited to assigned users and their managers.", actions: { can_approve: "Assign / Reassign" } },
+  ] },
+  { title: "Finance & reports", modules: [
+    { key: "payroll", label: "Payroll" },
+    { key: "reports", label: "Reports", note: "Each report also needs View on its own module." },
+  ] },
+  { title: "Content", modules: [
+    { key: "documents", label: "Documents" },
+    { key: "announcements", label: "Announcements" },
+    { key: "useful_links", label: "Useful Links" },
+    { key: "tutorials", label: "Tutorial Videos" },
+  ] },
+  { title: "Administration", modules: [
+    { key: "settings", label: "Settings" },
+    { key: "roles", label: "Roles & Permissions" },
+    { key: "locations", label: "Office Locations" },
+    { key: "companies", label: "Companies" },
+    { key: "audit_logs", label: "Audit Logs" },
+  ] },
+];
+export const MODULES: [string, string][] = MODULE_GROUPS.flatMap((g) => g.modules.map((m) => [m.key, m.label] as [string, string]));
+const ACTION_LABELS: Record<(typeof ACTIONS)[number], string> = { can_view: "View", can_create: "Create", can_edit: "Edit", can_delete: "Delete", can_approve: "Approve" };
 type Perm = Database["public"]["Tables"]["role_permissions"]["Row"];
 type Role = Database["public"]["Tables"]["roles"]["Row"];
 
@@ -173,23 +208,39 @@ export function RolesSection() {
       {role && (
         <Panel title={`Permissions — ${role.name}`} action={!locked && <Button size="sm" onClick={saveMatrix}>Save permissions</Button>}>
           {locked && <p className="mb-2 text-sm text-muted-foreground">Super Admin always has full access.</p>}
-          <div className="overflow-x-auto">
-            <table className={tableCls}>
-              <thead><tr><th className={thCls}>Module</th>{["View", "Create", "Edit", "Delete", "Approve"].map((a) => <th key={a} className={thCls + " text-center"}>{a}</th>)}</tr></thead>
-              <tbody>
-                {MODULES.map(([mod, label]) => (
-                  <tr key={mod}>
-                    <td className={tdCls}>{label}{mod === "business_activity" && <span className="block text-xs text-muted-foreground">Approve = assign / reassign leads. Create + Edit = record follow-ups.</span>}{mod === "meetings" && <span className="block text-xs text-muted-foreground">Create = schedule meetings. Creators and administrators can edit or cancel.</span>}</td>
-                    {ACTIONS.map((a) => (
-                      <td key={a} className={tdCls + " text-center"}>
-                        <Checkbox disabled={locked} checked={locked || !!matrix[mod]?.[a]}
-                          onCheckedChange={(v) => setMatrix({ ...matrix, [mod]: { ...matrix[mod]!, [a]: !!v } })} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-5">
+            {MODULE_GROUPS.map((g) => (
+              <section key={g.title} aria-label={g.title}>
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</h3>
+                <div className="grid gap-2">
+                  {g.modules.map((m) => {
+                    const row = matrix[m.key];
+                    const on = ACTIONS.filter((a) => m.actions?.[a] !== "" && (locked || !!row?.[a])).length;
+                    return (
+                      <div key={m.key} className="grid gap-3 rounded-lg border border-border p-3 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2"><span className="font-medium">{m.label}</span>
+                            <span className={"rounded-full px-2 py-0.5 text-xs " + (on ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{on ? `${on} on` : "No access"}</span></div>
+                          {m.note && <p className="mt-1 text-xs text-muted-foreground">{m.note}</p>}
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {ACTIONS.filter((a) => m.actions?.[a] !== "").map((a) => {
+                            const checked = locked || !!row?.[a];
+                            return (
+                              <label key={a} className={"flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm " + (checked ? "border-primary bg-primary/5" : "border-border text-muted-foreground")}>
+                                <Checkbox disabled={locked} checked={checked}
+                                  onCheckedChange={(v) => setMatrix({ ...matrix, [m.key]: { ...matrix[m.key]!, [a]: !!v } })} />
+                                {m.actions?.[a] ?? ACTION_LABELS[a]}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
           </div>
         </Panel>
       )}

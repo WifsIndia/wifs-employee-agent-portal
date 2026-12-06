@@ -20,11 +20,16 @@ async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{
 type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
-  const { data: allowed, error } = await db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "view" });
-  if (error) throw error;
-  const empty = { allowed: false, customers: [], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, assign: false, userId: context.userId };
+  const [cv, lv] = await Promise.all([
+    db.rpc("has_permission", { _user: context.userId, _module: "customers", _action: "view" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "view" }),
+  ]);
+  if (cv.error) throw cv.error;
+  if (lv.error) throw lv.error;
+  const allowed = !!cv.data || !!lv.data;
+  const empty = { allowed: false, customers: [], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, userId: context.userId };
   if (!allowed) return empty;
-  const [customers, leads, assignees, activities, history, people, permissions, create, assign] = await Promise.all([
+  const [customers, leads, assignees, activities, history, people, permissions, create, assign, customerCreate] = await Promise.all([
     allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_assignees").select("lead_id, user_id").order("lead_id").order("user_id").range(from, to)),
@@ -32,16 +37,18 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
     allRows((from, to) => db.from("lead_history").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_people").order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_access").order("record_kind").order("id").range(from, to)),
-    db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "create" }),
-    db.rpc("has_permission", { _user: context.userId, _module: "business_activity", _action: "approve" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "create" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "approve" }),
+    db.rpc("has_permission", { _user: context.userId, _module: "customers", _action: "create" }),
   ]);
   if (create.error) throw create.error;
   if (assign.error) throw assign.error;
+  if (customerCreate.error) throw customerCreate.error;
   const access: Record<string, Access> = {};
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, customers, leads, assignees, activities, history, people, access, create: !!create.data, assign: !!assign.data, userId: context.userId };
+  return { allowed: true, customers, leads, assignees, activities, history, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, userId: context.userId };
 });
 
 function saveError(message: string) {
