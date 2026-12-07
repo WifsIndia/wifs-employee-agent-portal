@@ -31,10 +31,9 @@
 - Business staff choices use a narrow authenticated RPC with explicit company/hierarchy checks instead of employee-page read permissions; record action flags are fetched in batches through caller-scoped RLS to avoid per-record network requests.
 - Lead follow-ups, rescheduling and reassignment go through SECURITY INVOKER RPCs (`wifs_record_follow_up`, `wifs_reschedule_follow_up`, `wifs_reassign_lead`); `lead_history` is written only by the `leads_log_history` trigger and assignment notifications only by `leads_notify_assigned` — keeps lead updates atomic, history tamper-proof and every owner change notified.
 - `customers` and `leads` are separate permission modules (`business_activity` retired); lead assign = `leads` Approve; every checked module key must be in Policies.tsx MODULE_GROUPS (tested).
-- Meetings use shared records and participant links; IST scheduling and notifications stay in RPCs.
 - Bulk imports (src/lib/import*.ts, src/components/BulkImport.tsx) are Admin/Super Admin only, re-validate every row on the server (dry run before commit), never overwrite or duplicate records; customers save in one `wifs_import_customers` transaction, users per row with the auth account deleted if any later step fails — no partial records.
 - Manual attendance goes only through admin_save_attendance (role check, reason, audit); corrections rebuild metrics/draft payroll and flag finalized payroll.
 - Lead/customer visibility lives in `wifs_lead_visible`/`wifs_customer_visible` (admins, `lead_assignees` + their managers; customers via creator chain or a visible lead); assignees change only via `wifs_set_lead_assignees` — one enforcement point.
 - User pickers use `byRole` / `orderUsers` (roles from `user_role_directory`) — one ordering rule.
 - Offline meetings store `meeting_location` with empty `meeting_link` (checked in `validate_meeting`) — old rows stay online.
-- Meeting availability/conflicts use `meeting_busy_users` (scheduled, non-declined participations; creator is always an accepted participant) behind advisory per-user locks; responses only via `respond_meeting`, notification keys include `schedule_version` — one conflict rule, no duplicate notices.
+- Meeting conflicts: `meeting_busy_users` + per-user advisory locks; responses only via `respond_meeting`; notice keys use `schedule_version` — one rule, no duplicates.
