@@ -232,6 +232,13 @@
       "when": 1796667662635,
       "tag": "0032_meeting_availability_responses",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796668025885,
+      "tag": "0033_meeting_availability_slots",
+      "breakpoints": true
     }
   ]
 }

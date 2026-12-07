@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Meeting, MeetingParticipant, MeetingPerson, MeetingType } from "@/lib/meetings";
@@ -61,13 +62,15 @@ export function MeetingFormDialog({
   });
 
   const organiser = meeting?.created_by ?? userId;
-  const [busyIds, setBusyIds] = useState<Set<string> | null>(null);
+  type Avail = { availability: string; free_slots: { start: string; end: string }[] };
+  const [avail, setAvail] = useState<Map<string, Avail> | null>(null);
+  const busyIds = avail ? new Set([...avail].filter(([, a]) => a.availability === "busy").map(([id]) => id)) : null;
   const [allowOverlap, setAllowOverlap] = useState(false);
   const everyone = Array.from(new Set([organiser, ...draft.participant_ids]));
   const everyoneKey = everyone.join(",");
   const timeValid = !!draft.meeting_date && !!draft.start_time && !!draft.end_time && draft.end_time > draft.start_time;
   useEffect(() => {
-    if (!timeValid) { setBusyIds(null); return; }
+    if (!timeValid) { setAvail(null); return; }
     let live = true;
     const handle = window.setTimeout(async () => {
       const { data, error } = await supabase.rpc("meeting_availability", {
@@ -75,7 +78,7 @@ export function MeetingFormDialog({
         _users: everyoneKey.split(","), _exclude: meeting?.id ?? undefined,
       });
       if (!live) return;
-      setBusyIds(error ? null : new Set((data ?? []).filter((r) => r.busy).map((r) => r.user_id)));
+      setAvail(error ? null : new Map((data ?? []).map((r) => [r.user_id, { availability: r.availability, free_slots: (r.free_slots ?? []) as Avail["free_slots"] }])));
     }, 300);
     return () => { live = false; window.clearTimeout(handle); };
   }, [draft.meeting_date, draft.start_time, draft.end_time, everyoneKey, timeValid, meeting?.id]);
@@ -83,6 +86,14 @@ export function MeetingFormDialog({
     || meeting.start_time.slice(0, 5) !== draft.start_time || meeting.end_time.slice(0, 5) !== draft.end_time;
   const organiserBusy = !!busyIds?.has(organiser) && timeChanged;
   const busyOthers = draft.participant_ids.filter((id) => id !== organiser && busyIds?.has(id));
+  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const pickSlot = (slot: { start: string; end: string }) => {
+    const duration = Math.max(15, toMin(draft.end_time) - toMin(draft.start_time) || 60);
+    const start = toMin(slot.start);
+    const end = Math.min(start + duration, toMin(slot.end));
+    setDraft((old) => ({ ...old, start_time: slot.start, end_time: toTime(end) }));
+  };
   const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? "User";
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((old) => ({ ...old, [key]: value }));
@@ -195,14 +206,39 @@ export function MeetingFormDialog({
           <div className="space-y-2 sm:col-span-2">
             <Label>Availability</Label>
             <div className="max-h-44 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-              {everyone.map((id) => (
-                <div key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-sm">
-                  <span className="truncate">{nameOf(id)}{id === organiser ? " (organiser)" : ""}</span>
-                  <span className={busyIds === null ? "text-xs text-muted-foreground" : busyIds.has(id) ? "rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive" : "rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success"}>
-                    {busyIds === null ? "Checking…" : busyIds.has(id) ? "Busy" : "Available"}
-                  </span>
-                </div>
-              ))}
+              {everyone.map((id) => {
+                const a = avail?.get(id);
+                const state = !a ? "checking" : a.availability;
+                return (
+                  <div key={id} className="space-y-1 px-3 py-2 text-sm">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                      <span className="truncate">{nameOf(id)}{id === organiser ? " (organiser)" : ""}</span>
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold",
+                        state === "checking" && "text-muted-foreground",
+                        state === "busy" && "bg-destructive/15 text-destructive",
+                        state === "pending" && "bg-warning/15 text-warning-foreground",
+                        state === "available" && "bg-success/15 text-success")}>
+                        {state === "checking" ? "Checking…" : state === "busy" ? "Not available" : state === "pending" ? "Awaiting response" : "Available"}
+                      </span>
+                    </div>
+                    {state === "busy" && <p className="text-xs text-destructive">This time is not available for {nameOf(id)}.</p>}
+                    {state === "pending" && <p className="text-xs text-muted-foreground">{nameOf(id)} has an unanswered invitation at this time.</p>}
+                    {a && state !== "available" && (
+                      a.free_slots.length ? (
+                        <div className="flex flex-wrap gap-1">
+                          <span className="text-xs text-muted-foreground">Available slots:</span>
+                          {a.free_slots.map((slot) => (
+                            <button key={slot.start} type="button" onClick={() => pickSlot(slot)}
+                              className="rounded-md border border-border px-1.5 py-0.5 text-xs hover:bg-muted">
+                              {slot.start}–{slot.end}
+                            </button>
+                          ))}
+                        </div>
+                      ) : <p className="text-xs text-muted-foreground">No free slots within office hours on this date.</p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             {busyOthers.length > 0 && (
               <p className="rounded-md bg-warning/10 p-2 text-xs text-warning-foreground">

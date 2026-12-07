@@ -2340,7 +2340,8 @@ export type Database = {
           _users: string[]
         }
         Returns: {
-          busy: boolean
+          availability: string
+          free_slots: Json
           user_id: string
         }[]
       }
