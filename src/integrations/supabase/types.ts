@@ -1150,23 +1150,29 @@ export type Database = {
           attendance_status: string
           created_at: string
           employee_id: string
+          has_conflict: boolean
           id: string
           meeting_id: string
+          responded_at: string | null
         }
         ComputedFields: never
         Insert: {
           attendance_status?: string
           created_at?: string
           employee_id: string
+          has_conflict?: boolean
           id?: string
           meeting_id: string
+          responded_at?: string | null
         }
         Update: {
           attendance_status?: string
           created_at?: string
           employee_id?: string
+          has_conflict?: boolean
           id?: string
           meeting_id?: string
+          responded_at?: string | null
         }
         Relationships: [
           {
@@ -1196,6 +1202,7 @@ export type Database = {
           meeting_link: string
           meeting_location: string | null
           meeting_type: string
+          schedule_version: number
           start_time: string
           status: string
           title: string
@@ -1212,6 +1219,7 @@ export type Database = {
           meeting_link?: string
           meeting_location?: string | null
           meeting_type?: string
+          schedule_version?: number
           start_time: string
           status?: string
           title: string
@@ -1227,6 +1235,7 @@ export type Database = {
           meeting_link?: string
           meeting_location?: string | null
           meeting_type?: string
+          schedule_version?: number
           start_time?: string
           status?: string
           title?: string
@@ -2322,6 +2331,29 @@ export type Database = {
           used: number
         }[]
       }
+      meeting_availability: {
+        Args: {
+          _date: string
+          _end: string
+          _exclude?: string
+          _start: string
+          _users: string[]
+        }
+        Returns: {
+          busy: boolean
+          user_id: string
+        }[]
+      }
+      meeting_busy_users: {
+        Args: {
+          _date: string
+          _end: string
+          _exclude: string
+          _start: string
+          _users: string[]
+        }
+        Returns: string[]
+      }
       meeting_employee_directory: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2329,6 +2361,11 @@ export type Database = {
           full_name: string
           id: string
         }[]
+      }
+      meeting_lock_users: { Args: { _users: string[] }; Returns: undefined }
+      meeting_send_invites: {
+        Args: { _kind: string; _meeting: string; _users: string[] }
+        Returns: undefined
       }
       my_permissions: {
         Args: Record<PropertyKey, never>
@@ -2343,6 +2380,10 @@ export type Database = {
       }
       recalculate_attendance_day: {
         Args: { _date: string; _employee: string }
+        Returns: undefined
+      }
+      respond_meeting: {
+        Args: { _meeting: string; _response: string }
         Returns: undefined
       }
       send_lead_follow_up_reminders: {

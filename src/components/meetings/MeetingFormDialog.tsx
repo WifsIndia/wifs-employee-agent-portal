@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Meeting, MeetingParticipant, MeetingPerson, MeetingType } from "@/lib/meetings";
@@ -26,9 +27,11 @@ export function MeetingFormDialog({
   meeting,
   people,
   participants,
+  userId,
   onClose,
   onSaved,
 }: {
+  userId: string;
   meeting: Meeting | null;
   people: MeetingPerson[];
   participants: MeetingParticipant[];
@@ -57,12 +60,41 @@ export function MeetingFormDialog({
     participant_ids: [],
   });
 
+  const organiser = meeting?.created_by ?? userId;
+  const [busyIds, setBusyIds] = useState<Set<string> | null>(null);
+  const [allowOverlap, setAllowOverlap] = useState(false);
+  const everyone = Array.from(new Set([organiser, ...draft.participant_ids]));
+  const everyoneKey = everyone.join(",");
+  const timeValid = !!draft.meeting_date && !!draft.start_time && !!draft.end_time && draft.end_time > draft.start_time;
+  useEffect(() => {
+    if (!timeValid) { setBusyIds(null); return; }
+    let live = true;
+    const handle = window.setTimeout(async () => {
+      const { data, error } = await supabase.rpc("meeting_availability", {
+        _date: draft.meeting_date, _start: draft.start_time, _end: draft.end_time,
+        _users: everyoneKey.split(","), _exclude: meeting?.id ?? undefined,
+      });
+      if (!live) return;
+      setBusyIds(error ? null : new Set((data ?? []).filter((r) => r.busy).map((r) => r.user_id)));
+    }, 300);
+    return () => { live = false; window.clearTimeout(handle); };
+  }, [draft.meeting_date, draft.start_time, draft.end_time, everyoneKey, timeValid, meeting?.id]);
+  const timeChanged = !meeting || meeting.meeting_date !== draft.meeting_date
+    || meeting.start_time.slice(0, 5) !== draft.start_time || meeting.end_time.slice(0, 5) !== draft.end_time;
+  const organiserBusy = !!busyIds?.has(organiser) && timeChanged;
+  const busyOthers = draft.participant_ids.filter((id) => id !== organiser && busyIds?.has(id));
+  const nameOf = (id: string) => people.find((p) => p.id === id)?.full_name ?? "User";
+
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((old) => ({ ...old, [key]: value }));
 
   const submit = () => {
     const invalid = validateDraft(draft);
     if (invalid) {
       toast.error(invalid);
+      return;
+    }
+    if (organiserBusy && !allowOverlap) {
+      toast.error(meeting && meeting.created_by !== userId ? "The organiser already has a meeting at this time. Confirm the overlap to continue." : "You already have a meeting at this time. Confirm the overlap to continue.");
       return;
     }
     return save();
@@ -81,7 +113,8 @@ export function MeetingFormDialog({
       start_time: draft.start_time,
       end_time: draft.end_time,
       meeting_link: link,
-      participant_ids: Array.from(new Set(draft.participant_ids)),
+      participant_ids: everyone,
+      allow_overlap: allowOverlap,
       ...(meeting ? { id: meeting.id } : {}),
     };
     const { data, error } = meeting
@@ -157,7 +190,31 @@ export function MeetingFormDialog({
               onChange={(ids) => set("participant_ids", Array.from(new Set(ids)))}
               placeholder="Search users by name or email"
             />
-            <p className="text-xs text-muted-foreground">Each selected user will see this meeting in their own schedule.</p>
+            <p className="text-xs text-muted-foreground">{meeting && meeting.created_by !== userId ? "The organiser" : "You"} are always included. Invited users must Accept or Decline.</p>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Availability</Label>
+            <div className="max-h-44 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+              {everyone.map((id) => (
+                <div key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-sm">
+                  <span className="truncate">{nameOf(id)}{id === organiser ? " (organiser)" : ""}</span>
+                  <span className={busyIds === null ? "text-xs text-muted-foreground" : busyIds.has(id) ? "rounded-full bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive" : "rounded-full bg-success/15 px-2 py-0.5 text-xs font-semibold text-success"}>
+                    {busyIds === null ? "Checking…" : busyIds.has(id) ? "Busy" : "Available"}
+                  </span>
+                </div>
+              ))}
+            </div>
+            {busyOthers.length > 0 && (
+              <p className="rounded-md bg-warning/10 p-2 text-xs text-warning-foreground">
+                {busyOthers.map(nameOf).join(", ")} already {busyOthers.length === 1 ? "has" : "have"} another meeting at this time. You can still invite them — they will be told about the conflict and decide whether to accept.
+              </p>
+            )}
+            {organiserBusy && (
+              <label className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-sm">
+                <Checkbox checked={allowOverlap} onCheckedChange={(v) => setAllowOverlap(v === true)} className="mt-0.5" />
+                <span>{meeting && meeting.created_by !== userId ? "The organiser already has" : "You already have"} another meeting at this time. Schedule this overlapping meeting anyway.</span>
+              </label>
+            )}
           </div>
         </div>
         <DialogFooter>
@@ -176,7 +233,6 @@ function validateDraft(draft: Draft): string | null {
   if (!draft.meeting_type) return "Choose Online or Offline as the meeting type.";
   if (draft.meeting_type === "offline" && !draft.meeting_location.trim()) return "Enter the meeting location.";
   if (draft.meeting_type === "online" && !isValidMeetingUrl(draft.meeting_link.trim())) return "Enter a valid meeting URL beginning with http:// or https://.";
-  if (!draft.participant_ids.length) return "Select at least one participant.";
   const scheduledStart = meetingStartMs({ meeting_date: draft.meeting_date, start_time: draft.start_time });
   if (scheduledStart <= Date.now()) return "Meetings cannot be scheduled in the past (IST).";
   return null;

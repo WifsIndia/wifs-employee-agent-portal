@@ -119,7 +119,7 @@ function MeetingsPage() {
               </div>
               <div className="max-h-[32rem] divide-y divide-border overflow-y-auto">
                 {todaysMeetings.length ? todaysMeetings.map((meeting) => (
-                  <MeetingRow key={meeting.id} meeting={meeting} people={people} participantCount={participantsFor(meeting.id).length} now={now} onOpen={() => openMeeting(meeting.id)} compact />
+                  <MeetingRow key={meeting.id} meeting={meeting} people={people} participantCount={participantsFor(meeting.id).length} mine={participantsFor(meeting.id).find((p) => p.employee_id === user?.id)} now={now} onOpen={() => openMeeting(meeting.id)} compact />
                 )) : <Empty>No meetings scheduled for today.</Empty>}
               </div>
             </section>
@@ -135,7 +135,7 @@ function MeetingsPage() {
             </div>
             <div className="divide-y divide-border">
               {list.length ? list.map((meeting) => (
-                <MeetingRow key={meeting.id} meeting={meeting} people={people} participantCount={participantsFor(meeting.id).length} now={now} onOpen={() => openMeeting(meeting.id)} />
+                <MeetingRow key={meeting.id} meeting={meeting} people={people} participantCount={participantsFor(meeting.id).length} mine={participantsFor(meeting.id).find((p) => p.employee_id === user?.id)} now={now} onOpen={() => openMeeting(meeting.id)} />
               )) : <Empty>{tab === "today" ? "No meetings today." : tab === "upcoming" ? "No upcoming meetings. Schedule one to get started." : "No past meetings."}</Empty>}
             </div>
           </section>
@@ -147,6 +147,7 @@ function MeetingsPage() {
           meeting={editing}
           people={people}
           participants={editing ? participantsFor(editing.id) : []}
+          userId={user?.id ?? ""}
           onClose={() => { setScheduling(false); setEditing(null); }}
           onSaved={(id) => {
             setScheduling(false);
@@ -167,6 +168,7 @@ function MeetingsPage() {
           onClose={closeMeeting}
           onEdit={() => { setEditing(selected); closeMeeting(); }}
           onCancelled={refresh}
+          onResponded={refresh}
         />
       )}
     </div>
@@ -181,10 +183,12 @@ function MeetingRow({
   meeting,
   people,
   participantCount,
+  mine,
   now,
   onOpen,
   compact = false,
 }: {
+  mine?: MeetingParticipant;
   meeting: Meeting;
   people: MeetingPerson[];
   participantCount: number;
@@ -198,7 +202,7 @@ function MeetingRow({
     <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-start gap-3 p-4 text-left transition-colors hover:bg-muted/40">
       <span className={cn("mt-1 size-2 shrink-0 rounded-full bg-primary", status === "ongoing" && "bg-success", status === "cancelled" && "bg-destructive", status === "completed" && "bg-muted-foreground")} />
       <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2"><span className={cn("break-words font-medium", status === "cancelled" && "line-through")}>{meeting.title}</span><MeetingStatusBadge meeting={meeting} now={now} /></span>
+        <span className="flex flex-wrap items-center gap-2"><span className={cn("break-words font-medium", status === "cancelled" && "line-through")}>{meeting.title}</span><MeetingStatusBadge meeting={meeting} now={now} />{status !== "cancelled" && mine && meeting.created_by !== mine.employee_id && mine.attendance_status === "pending" && <span className="rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-warning-foreground">Response needed</span>}{mine?.attendance_status === "declined" && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Declined</span>}{status !== "cancelled" && mine?.has_conflict && mine.attendance_status !== "declined" && <span className="rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-semibold text-destructive">Overlaps</span>}</span>
         <span className="mt-1 block text-sm text-muted-foreground">{formatMeetingDate(meeting.meeting_date)} · {meetingTimeRange(meeting)} IST</span>
         {!compact && <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"><span>By {creator?.full_name ?? "User"}</span><span className="inline-flex items-center gap-1"><UsersRound className="size-3" />{participantCount} participants</span><span className="break-all">{meetingPlace(meeting)}</span></span>}
       </span>

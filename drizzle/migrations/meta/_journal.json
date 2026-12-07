@@ -225,6 +225,13 @@
       "when": 1796583590688,
       "tag": "0031_split_customers_leads_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796667662635,
+      "tag": "0032_meeting_availability_responses",
+      "breakpoints": true
     }
   ]
 }

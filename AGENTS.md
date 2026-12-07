@@ -37,3 +37,4 @@
 - Lead/customer visibility lives in `wifs_lead_visible`/`wifs_customer_visible` (admins, `lead_assignees` + their managers; customers via creator chain or a visible lead); assignees change only via `wifs_set_lead_assignees` — one enforcement point.
 - User pickers use `byRole` / `orderUsers` (roles from `user_role_directory`) — one ordering rule.
 - Offline meetings store `meeting_location` with empty `meeting_link` (checked in `validate_meeting`) — old rows stay online.
+- Meeting availability/conflicts use `meeting_busy_users` (scheduled, non-declined participations; creator is always an accepted participant) behind advisory per-user locks; responses only via `respond_meeting`, notification keys include `schedule_version` — one conflict rule, no duplicate notices.
