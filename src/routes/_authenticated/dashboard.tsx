@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { pageHead } from "@/lib/meta";
 import { formatDate, todayISO } from "@/lib/format";
 import { DashboardCards } from "@/components/DashboardCards";
+import { MyTargetCard } from "@/components/targets/Targets";
 import { AttendanceCard } from "@/components/AttendanceCard";
 import { Panel, TeamOverview } from "@/components/TeamOverview";
 import { Empty, StatCard, StatusPill } from "@/components/AppShell";
@@ -81,6 +82,8 @@ function Dashboard() {
       </div>
 
       <DashboardCards />
+
+      <MyTargetCard />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">

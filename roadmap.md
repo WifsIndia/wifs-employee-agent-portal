@@ -12,3 +12,8 @@
 - [x] Lead filters, pending-unscheduled panel and dashboard product labels
 - [x] Phone-friendly lead list and quick-add form
 - [x] Typecheck, focused rule tests and final build verification
+
+# Roadmap – WiFS ONE Step 3
+- [x] Targets table, history, owner-at-conversion credit, access rules
+- [x] Live progress function (fixed search path, checks signed-in user), include-team option
+- [x] Targets page (My/Team, filters, progress bars, duplicate warning) and dashboard "My target" card

@@ -24,6 +24,7 @@ import {
   MonitorPlay,
   CalendarRange,
   Building2,
+  Target,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,6 +49,7 @@ const I = {
   tasks: { to: "/tasks", label: "Tasks", icon: ListChecks },
   work: { to: "/work-log", label: "Daily Work", icon: NotebookPen },
   leave: { to: "/leave", label: "Leave", icon: CalendarDays },
+  targets: { to: "/targets", label: "Targets", icon: Target },
   meetings: { to: "/meetings", label: "Meetings & Schedule", icon: CalendarRange },
   ann: { to: "/announcements", label: "Announcements", icon: Megaphone },
   reports: { to: "/reports", label: "Reports", icon: BarChart3 },
@@ -73,6 +75,7 @@ const NAV: NavEntry[] = [
   { item: I.employees, module: "employees", roles: ["super_admin", "admin", "hr"] },
   { item: I.customers, module: "customers" },
   { item: I.leads, module: "leads" },
+  { item: I.targets, module: "targets" },
   { item: I.attendance, module: "attendance" },
   { item: I.tasks, module: "tasks" },
   { item: I.work, module: "work_logs" },

@@ -944,6 +944,7 @@ export type Database = {
           category_id: string | null
           converted_amount: number | null
           converted_date: string | null
+          converted_owner_id: string | null
           created_at: string
           created_by: string | null
           customer_id: string
@@ -973,6 +974,7 @@ export type Database = {
           category_id?: string | null
           converted_amount?: number | null
           converted_date?: string | null
+          converted_owner_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id: string
@@ -1001,6 +1003,7 @@ export type Database = {
           category_id?: string | null
           converted_amount?: number | null
           converted_date?: string | null
+          converted_owner_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string
@@ -1036,6 +1039,13 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_converted_owner_id_fkey"
+            columns: ["converted_owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2067,6 +2077,136 @@ export type Database = {
         }
         Relationships: []
       }
+      sales_target_history: {
+        Row: {
+          actor_id: string | null
+          after: Json | null
+          before: Json | null
+          created_at: string
+          event: string
+          id: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          event: string
+          id?: string
+          target_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          event?: string
+          id?: string
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_target_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_target_history_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "sales_targets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales_targets: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          employee_id: string
+          end_date: string
+          id: string
+          include_team: boolean
+          notes: string | null
+          partner_company_id: string | null
+          period_type: string
+          set_by: string | null
+          start_date: string
+          status: string
+          target_amount: number | null
+          target_conversions: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          employee_id: string
+          end_date: string
+          id?: string
+          include_team?: boolean
+          notes?: string | null
+          partner_company_id?: string | null
+          period_type: string
+          set_by?: string | null
+          start_date: string
+          status?: string
+          target_amount?: number | null
+          target_conversions?: number | null
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          employee_id?: string
+          end_date?: string
+          id?: string
+          include_team?: boolean
+          notes?: string | null
+          partner_company_id?: string | null
+          period_type?: string
+          set_by?: string | null
+          start_date?: string
+          status?: string
+          target_amount?: number | null
+          target_conversions?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_targets_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_targets_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_targets_partner_company_id_fkey"
+            columns: ["partner_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_targets_set_by_fkey"
+            columns: ["set_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_assignees: {
         Row: {
           created_at: string
@@ -2813,6 +2953,10 @@ export type Database = {
         Args: { _actor: string; _ref: string }
         Returns: boolean
       }
+      wifs_can_set_target: {
+        Args: { _actor: string; _emp: string }
+        Returns: boolean
+      }
       wifs_cm_company: {
         Args: { _company: string; _u: string }
         Returns: boolean
@@ -2835,6 +2979,10 @@ export type Database = {
       }
       wifs_end_partner_code: { Args: { _id: string }; Returns: undefined }
       wifs_import_customers: { Args: { _rows: Json }; Returns: Json }
+      wifs_is_ado_of: {
+        Args: { _ado: string; _agent: string; _company?: string }
+        Returns: boolean
+      }
       wifs_is_cm: { Args: { _u: string }; Returns: boolean }
       wifs_lead_visible: {
         Args: { _lead: string; _viewer: string }
@@ -2879,6 +3027,27 @@ export type Database = {
       wifs_set_lead_assignees: {
         Args: { _lead: string; _users: string[] }
         Returns: Json
+      }
+      wifs_target_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          can_set: boolean
+          full_name: string
+          id: string
+          role: string
+        }[]
+      }
+      wifs_target_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          achieved_amount: number
+          achieved_conversions: number
+          target_id: string
+        }[]
+      }
+      wifs_target_visible: {
+        Args: { _actor: string; _emp: string }
+        Returns: boolean
       }
       wifs_uses_hierarchy: { Args: { _u: string }; Returns: boolean }
       working_day_count: {

@@ -16,19 +16,19 @@
 - Searchable pickers use src/components/ui/search-select.tsx; an "Other" choice (`OTHER`) is saved only into a separate text column, never as a record ID.
 - Company-owned items (documents, folders) use `company_id` null = all staff, checked via `public.can_access_company`; files live in the private `documents` bucket and are readable only when a visible `documents` row points at them — keeps storage access identical to table RLS.
 - Task changes are recorded by the `tasks_history` trigger into `task_history`; never write history from the client — keeps history tamper-proof.
-- Responsive sizing for tables and dialogs belongs in the existing shared UI components; page layouts use shrinking grid tracks and local scroll regions to prevent viewport overflow without duplicating views.
+- Responsive sizing lives in shared UI components; pages use shrinking grids and local scroll — no duplicate views.
 - Personal employee documents reuse `documents` with `employee_id` set; access is the employee themself or viewers allowed by can_view_employee, uploads/edits via can_manage_employee_docs — one document system for shared and personal files.
-- Processing/locking state for actions lives in the shared Button (async onClick → spinner, disabled, no repeat), Switch, Dialog (can't close mid-request) and ConfirmDelete; pages must return the promise from their handlers instead of adding per-page busy flags.
+- Busy state lives in shared Button/Switch/Dialog/ConfirmDelete (async handlers return promises); no per-page busy flags.
 - Menu items and page gates come from `my_permissions` View flags via `usePermissions`/`RequireModule` (Super Admin always passes); never hard-code modules per role — Roles & Permissions must drive every portal while RLS stays the enforcement.
 - Leave rules (types, balances, notice, half-day, working days) read the employee's assigned `leave_policy_id` policy; the legacy `leave_policies` table is used only when no policy is assigned.
 - Each `attendance` row is one session (≤1 open); the hourly `auto_close_open_attendance` job closes open ones at office end and flags `auto_checked_out`.
 - Timed reminders are SQL functions run by pg_cron that insert into `notifications` with `expires_at` and a unique `reminder_key` — no duplicate notification system and no resends.
-- Attendance clients get GPS rules/clock from attendance_context and verdicts from attendance_location_status (same validator as writes); requests have deadlines and per-user locks serialize actions.
-- Employee reports resolve supervisors from the RLS-scoped employee list via manager_id and employee_managers, avoiding fragile self-embedding and keeping names within the same visibility boundary.
-- Customer/lead pages prime authenticated server queries; all reads and writes use caller-scoped RLS, and atomic customer-plus-lead saves use SECURITY INVOKER RPCs to prevent orphan creation on failure.
-- Mobile duplicate matching compares exact normalized digits without inferring country prefixes; customer timelines deduplicate activity IDs across visible linked leads only.
-- Business record lists exhaust stable-ordered Data API pages so summaries and duplicate detection include all visible records; lead referrals link existing profiles and use the same company/hierarchy assignment checks as owners.
-- Business staff choices use a narrow authenticated RPC with explicit company/hierarchy checks instead of employee-page read permissions; record action flags are fetched in batches through caller-scoped RLS to avoid per-record network requests.
+- Attendance GPS rules/verdicts come from attendance_context/attendance_location_status (same validator as writes); per-user locks.
+- Reports resolve supervisors from the RLS-scoped employee list (manager_id + employee_managers) — same visibility boundary.
+- Customer/lead reads/writes use caller-scoped RLS; customer+lead saves are atomic INVOKER RPCs.
+- Mobile duplicates match exact normalized digits; timelines dedupe across visible leads.
+- Business lists page through all visible records (stable order); referrals use the owner assignment checks.
+- Business staff pickers use a narrow RPC with company/hierarchy checks; action flags load in batches via RLS.
 - Lead follow-ups, rescheduling and reassignment go through SECURITY INVOKER RPCs (`wifs_record_follow_up`, `wifs_reschedule_follow_up`, `wifs_reassign_lead`); `lead_history` is written only by the `leads_log_history` trigger and assignment notifications only by `leads_notify_assigned` — keeps lead updates atomic, history tamper-proof and every owner change notified.
 - `customers` and `leads` are separate permission modules (`business_activity` retired); lead assign = `leads` Approve; every checked module key must be in Policies.tsx MODULE_GROUPS (tested).
 - Bulk imports (src/lib/import*.ts, src/components/BulkImport.tsx) are Admin/Super Admin only, re-validate every row on the server (dry run before commit), never overwrite or duplicate records; customers save in one `wifs_import_customers` transaction, users per row with the auth account deleted if any later step fails — no partial records.
@@ -41,3 +41,4 @@
 - Leads use product/source/lost-reason masters; stages change only in follow-up RPCs; `product_interest` is retired.
 - ADO scope comes only from active `partner_codes.ado_id`; reporting lines don't grant ADO/Agent lead visibility. Codes change only via `wifs_save_partner_code`/`wifs_end_partner_code`.
 - Company Managers: links in `company_manager_companies` (never `user_companies`), checked by `wifs_is_cm`; customers only via `wifs_cm_customers`, follow-ups via `wifs_cm_record_follow_up`.
+- Targets: `sales_targets` (no delete, trigger-only history); access via `wifs_can_set_target`/`wifs_target_visible`; progress only from `wifs_target_progress` credited to trigger-set `leads.converted_owner_id` — credit survives reassignment.
