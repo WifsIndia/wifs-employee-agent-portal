@@ -7,11 +7,12 @@ import { AccessDenied, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { OrganizationSection, AttendanceSection, SystemSection, PayrollRulesForm } from "@/components/settings/OrgSettings";
 import { CompaniesSection, LocationsSection } from "@/components/settings/Directory";
+import { LeadOptionsAdmin } from "@/components/partners/PartnersAdmin";
 import { StaffSection, RolesSection, LeavePolicySection, HolidaysSection } from "@/components/settings/Policies";
 
 const SECTIONS = [
   ["organization", "Organization"], ["locations", "Locations"], ["staff", "Staff"], ["roles", "Roles & Permissions"],
-  ["leave", "Leave Policy"], ["holidays", "Holidays"], ["payroll", "Payroll"], ["attendance", "Attendance"], ["system", "System"],
+  ["leave", "Leave Policy"], ["holidays", "Holidays"], ["payroll", "Payroll"], ["attendance", "Attendance"], ["system", "System"], ["lead_options", "Lead options"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
@@ -23,14 +24,18 @@ export const Route = createFileRoute("/_authenticated/super-admin/settings")({
 
 function SettingsPage() {
   const { roles } = useAuth();
-  const { section = "organization" } = Route.useSearch();
-  if (!roles.includes("super_admin")) return <AccessDenied />;
+  const search = Route.useSearch();
+  const superAdmin = roles.includes("super_admin");
+  // Admins may open only the Lead options tab; every other tab stays Super Admin only.
+  if (!superAdmin && !roles.includes("admin")) return <AccessDenied />;
+  const section: Section = superAdmin ? (search.section ?? "organization") : "lead_options";
+  const visible = superAdmin ? SECTIONS : SECTIONS.filter(([key]) => key === "lead_options");
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Settings" description="Organization-wide configuration" />
       <div className="flex flex-col gap-6 lg:flex-row">
         <nav className="flex min-w-0 max-w-full gap-1 overflow-x-auto overscroll-x-contain pb-2 lg:pb-0 lg:w-52 lg:shrink-0 lg:flex-col">
-          {SECTIONS.map(([key, label]) => (
+          {visible.map(([key, label]) => (
             <Link key={key} to="/super-admin/settings" search={{ section: key }}
               className={cn("shrink-0 whitespace-nowrap rounded-md px-3 py-3 text-sm lg:py-2", section === key ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-muted")}>
               {label}
@@ -57,6 +62,7 @@ function SettingsPage() {
           )}
           {section === "attendance" && <AttendanceSection />}
           {section === "system" && <SystemSection />}
+          {section === "lead_options" && <LeadOptionsAdmin />}
         </div>
       </div>
     </div>

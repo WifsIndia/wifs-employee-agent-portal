@@ -36,7 +36,16 @@ export function PartnersAdmin() {
   const qc = useQueryClient();
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ["partner-companies"] }), qc.invalidateQueries({ queryKey: ["business-activity"] })]);
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  return <div className="space-y-8"><Companies data={data} refresh={refresh} /><Categories data={data} refresh={refresh} /><Products data={data} refresh={refresh} /><ManagedOptions title="Lead sources" description="Choices available when creating or editing a lead." table="lead_sources" options={data.sources} refresh={refresh} /><ManagedOptions title="Lost reasons" description="Reasons required when a follow-up marks a lead Lost." table="lead_lost_reasons" options={data.lostReasons} refresh={refresh} /></div>;
+  return <div className="space-y-8"><Companies data={data} refresh={refresh} /><Categories data={data} refresh={refresh} /><Products data={data} refresh={refresh} /></div>;
+}
+
+/** Lead sources and lost reasons, shown in Settings → Lead options (Admin and Super Admin). */
+export function LeadOptionsAdmin() {
+  const { data } = useCatalog();
+  const qc = useQueryClient();
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ["partner-companies"] }), qc.invalidateQueries({ queryKey: ["business-activity"] })]);
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  return <div className="space-y-8"><ManagedOptions title="Lead sources" description="Choices available when creating or editing a lead." table="lead_sources" options={data.sources} refresh={refresh} /><ManagedOptions title="Lost reasons" description="Reasons required when a follow-up marks a lead Lost." table="lead_lost_reasons" options={data.lostReasons} refresh={refresh} /></div>;
 }
 
 type P = { data: Catalog; refresh: () => Promise<unknown> };

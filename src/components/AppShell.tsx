@@ -56,6 +56,7 @@ const I = {
   notif: { to: "/notifications", label: "Notifications", icon: Bell },
   settings: { to: "/admin/settings/office-location", label: "Office Location", icon: MapPin },
   org: { to: "/super-admin/settings", label: "Settings", icon: Settings },
+  leadOptions: { to: "/super-admin/settings", label: "Settings", icon: Settings },
   partners: { to: "/partners", label: "Partners & Products", icon: Building2 },
   payroll: { to: "/payroll", label: "Payroll", icon: Wallet },
   docs: { to: "/documents", label: "Documents", icon: FileText },
@@ -86,6 +87,7 @@ const NAV: NavEntry[] = [
   { item: I.notif, module: "notifications" },
   { item: I.payroll, module: "payroll" },
   { item: I.settings, module: "locations", roles: ["super_admin", "admin"] },
+  { item: I.leadOptions, module: null, roles: ["admin"] },
   { item: I.partners, module: null, roles: ["super_admin", "admin"] },
   { item: I.docs, module: "documents" },
   { item: I.links, module: "useful_links" },
@@ -129,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   const perms = usePermissions();
-  const items = NAV.filter((e) => (!e.roles || e.roles.some((r) => roles.includes(r))) && (!e.module || perms.get(e.module).view))
+  const items = NAV.filter((e) => !(e.item === I.leadOptions && roles.includes("super_admin")) && (!e.roles || e.roles.some((r) => roles.includes(r))) && (!e.module || perms.get(e.module).view))
     .map((e) => (e.item === I.tasks && (primaryRole === "employee" || primaryRole === "agent") ? I.myTasks : e.item));
   const showNotif = perms.get("notifications").view;
 
