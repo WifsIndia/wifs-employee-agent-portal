@@ -5,12 +5,14 @@ Nothing else changes (Payroll, attendance, meetings, leads rules, Company Manage
 ## 1. Targets
 - One target per person (Agent, ADO, Employee or Manager) with: period type (Monthly, Quarterly, Half-yearly, Yearly), start date, end date, conversion-count target, business-amount target in rupees (at least one required), optional partner company, optional category, set by, notes, status Active / Closed.
 - Quick create: pick period type + start date; end date fills automatically (start + period − 1 day), still editable.
+- Warning (not a block) when the same person already has an active target for the same period and scope.
 - No hard delete: "Close" sets status Closed. Every create/edit/close is written to a target history log by the database, shown on the target.
 
 ## 2. Progress (live)
 - Counts leads with stage Converted whose converted date falls inside the period, credited to the person who owned the lead when it was converted.
 - To keep credit correct after a later reassignment, each lead stores "converted by owner", filled automatically at conversion (existing converted leads: none today, backfill from current owner).
 - Respects the target's company and category scope when set.
+- Tick box "Include team's conversions" (only for ADO and Manager people): when ticked, progress also counts conversions credited to anyone under them — agents mapped under the ADO through active partner codes, or the Manager's reporting chain — using the same database checks.
 - Shows conversions achieved / target, amount achieved / target, percent, days left (0 after end).
 
 ## 3. Who sets and sees
@@ -29,7 +31,7 @@ Nothing else changes (Payroll, attendance, meetings, leads rules, Company Manage
 - Dashboard card "My target": current active targets' progress, shown only when the user has one.
 
 ## Technical details
-- Tables: `sales_targets` (employee_id, period_type, start_date, end_date, target_conversions, target_amount, partner_company_id, category_id, set_by, notes, status, timestamps) and `sales_target_history` (trigger-written, read-only). Validation trigger: end ≥ start, at least one target value > 0, target person has an allowed role.
+- Tables: `sales_targets` (employee_id, period_type, start_date, end_date, target_conversions, target_amount, partner_company_id, category_id, include_team, set_by, notes, status, timestamps) and `sales_target_history` (trigger-written, read-only). Validation trigger: end ≥ start, at least one target value > 0, target person has an allowed role.
 - `leads.converted_owner_id` (nullable) set by trigger when status becomes CONVERTED.
 - Helper `wifs_can_set_target(actor, emp)`: admin/super admin, or `is_in_hierarchy`, or ADO via active `partner_codes.ado_id`; excludes Company Managers. RLS select = own OR can_set; insert/update = can_set; no delete.
 - RPC `wifs_target_progress()` (security definer, scoped by the same checks) returning targets with achieved counts/amounts.
