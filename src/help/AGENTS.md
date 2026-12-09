@@ -1,1 +1,2 @@
 - Guides: one file per role in roles/, shared steps in shared.ts; shown only for the user's roles and modules they can View — content stays in code, no editor.
+- PDF downloads are prepared in the browser from the same permission-filtered role guide as the screen; never export all roles or user records.

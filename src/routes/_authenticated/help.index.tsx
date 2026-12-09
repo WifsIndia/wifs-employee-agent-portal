@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { GUIDES, ROLE_LABELS, rolesForUser, searchTasks, visibleTasks } from "@/help";
 import { APP_ADDRESS, CATEGORY_LABELS, WORDS } from "@/help/shared";
 import { CATEGORY_ICONS, FaqList } from "@/components/help/HelpUI";
+import { HelpPdfDownload } from "@/components/help/HelpPdfDownload";
 import type { HelpCategory, RoleGuide } from "@/help/types";
 
 export const Route = createFileRoute("/_authenticated/help/")({
@@ -36,6 +37,7 @@ function HelpHome() {
   return (
     <div className="mx-auto max-w-3xl text-base">
       <PageHeader title="Help Center" description="Simple, step-by-step guides for your work in this portal." />
+      {guide && <HelpPdfDownload guide={guide} modules={[...new Set([...guide.tasks.map((t) => t.module), ...guide.menu.map((m) => m.module)].filter((m): m is string => !!m && canView(m)))]} />}
       {mine.length > 1 && (
         <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Your roles">
           {mine.map((r) => (

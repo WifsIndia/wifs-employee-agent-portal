@@ -3,7 +3,7 @@ import type { AppRole } from "@/lib/auth";
 export type CalloutKind = "tip" | "warning" | "example";
 export interface Callout { kind: CalloutKind; text: string }
 
-export type HelpCategory = "leads" | "targets" | "attendance" | "leave" | "work" | "team";
+export type HelpCategory = "leads" | "targets" | "attendance" | "leave" | "work" | "team" | "administration" | "content" | "reports";
 
 export interface TaskGuide {
   id: string;

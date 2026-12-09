@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { CircleHelp, Lightbulb, TriangleAlert, Sparkles, ChevronDown, ListChecks, Target, MapPin, CalendarDays, NotebookPen, UsersRound, type LucideIcon } from "lucide-react";
+import { CircleHelp, Lightbulb, TriangleAlert, Sparkles, ChevronDown, ListChecks, Target, MapPin, CalendarDays, NotebookPen, UsersRound, Settings, FileText, BarChart3, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { usePermissions } from "@/lib/permissions";
@@ -9,6 +9,7 @@ import type { Callout as CalloutT, Faq, HelpCategory } from "@/help/types";
 
 export const CATEGORY_ICONS: Record<HelpCategory, LucideIcon> = {
   leads: ListChecks, targets: Target, attendance: MapPin, leave: CalendarDays, work: NotebookPen, team: UsersRound,
+  administration: Settings, content: FileText, reports: BarChart3,
 };
 
 const CALLOUT: Record<CalloutT["kind"], { label: string; icon: LucideIcon; cls: string }> = {

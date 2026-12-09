@@ -23,3 +23,10 @@
 - [x] Add read-only customer change history for Admin, Super Admin and Managers
 - [x] Align lead edit controls with actual update access while retaining follow-ups
 - [x] Require a reassignment reason for every database owner change
+
+# Roadmap – Help Center completion
+- [x] Manager, HR, Admin and Super Admin guides from existing screens
+- [x] Permission-filtered, downloadable role guide PDFs
+- [x] Contact replacement skipped at user's request; keep existing wording
+- [x] Help checks and all eight role PDF layouts verified; no clipping or overlap found
+- [x] Signed-in download check attempted but unavailable: no matching account; no test account created

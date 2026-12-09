@@ -9,6 +9,9 @@ export const CATEGORY_LABELS = {
   leave: "Leave",
   work: "Tasks & daily work",
   team: "My team",
+  administration: "Users & office setup",
+  content: "Notices & documents",
+  reports: "Reports & payroll",
 } as const;
 
 export const WORDS: { word: string; meaning: string }[] = [
@@ -54,6 +57,13 @@ export const BASIC_MENU: Record<string, MenuTourItem> = {
   team: { label: "Team", module: "staff", text: "People in your reporting line and their status today." },
   profile: { label: "Profile", module: null, text: "Your own details and your documents." },
   help: { label: "Help", module: null, text: "This Help Center." },
+  users: { label: "Users", module: "employees", text: "Add user accounts and update their work details." },
+  partners: { label: "Partners & Products", module: null, text: "Manage partner companies, categories and products." },
+  settings: { label: "Settings", module: null, text: "Manage Lead options: lead sources and lost reasons." },
+  allSettings: { label: "Settings", module: "settings", text: "Manage office settings, locations and Roles & Permissions." },
+  reports: { label: "Reports", module: "reports", text: "Review the records you may see and download them as a list." },
+  payroll: { label: "Payroll", module: "payroll", text: "Review monthly salary calculations and their history." },
+  office: { label: "Office Location", module: "locations", text: "Set the office location used for attendance." },
 };
 
 export function menu(...keys: (keyof typeof BASIC_MENU)[]): MenuTourItem[] {
@@ -208,3 +218,127 @@ export const T_FORGOT: Faq = {
   q: "I forgot my password.",
   a: "On the sign-in page tap Forgot password?, type your work email and follow the email you receive. If no email comes, ask your office Admin to reset it.",
 };
+
+export const T_TEAM_LEADS: TaskGuide = {
+  id: "team-leads", title: "See my team's leads", category: "team", module: "leads",
+  where: "Menu → Leads", to: "/leads", before: ["The office must have added the reporting managers for your team."],
+  steps: ["Open Leads.", "Use the user filter to choose a team member, or leave it clear to see all visible leads.", "Choose a stage, category or partner company if needed.", "Open a lead to read its details and follow-ups.", "Check Overdue and Pending: no follow-up date for leads that need attention."],
+  see: "Your own leads and leads from people in your reporting chain.", mistakes: ["Expecting to see another manager's team. Only the records you may see are listed."],
+};
+export const T_ASSIGN_LEAD: TaskGuide = {
+  id: "assign-reassign-lead", title: "Assign or reassign a lead", category: "leads", module: "leads",
+  where: "Menu → Leads → open a lead → Reassign lead", to: "/leads", before: ["You need permission to assign this lead.", "Choose who will take responsibility and write the handover reason."],
+  steps: ["Open the lead in Leads.", "Tap Reassign lead.", "Search eligible employees and select the new owner.", "Fill Reason or handover note.", "Tap Continue and check the new owner.", "Tap Confirm reassignment.", "To add other people without changing the owner, use Edit lead and the assigned-users picker. Keep the owner selected."],
+  see: "The owner changes, the new owner receives a notification, and the reason is kept in history.", mistakes: ["Leaving the reason empty.", "Removing the owner from assigned users instead of using Reassign lead."],
+  callouts: [{ kind: "warning", text: "Managers assign within their team. Admin and Super Admin can assign to anyone. Extra assignees may record follow-ups but do not automatically get Edit lead." }],
+};
+export const T_TEAM_TARGETS: TaskGuide = {
+  id: "team-targets", title: "Set and review team targets", category: "targets", module: "targets",
+  where: "Menu → Targets → Team targets / New target", to: "/targets", before: ["Decide the period, person and goal.", "Managers can set targets for their reporting chain; Admin and Super Admin can set them for anyone."],
+  steps: ["Open Targets and tap New target.", "Choose Person, Period type and Start date. End date fills in automatically.", "Enter Conversions target, Business amount target (₹), or both.", "Choose Partner company and Category only if the target is limited to them.", "For an ADO or Manager person, tick Include team's conversions if their team's results should count too.", "Add Notes and tap Create target.", "Open Team targets and use the filters to review progress.", "To change a target, tap Edit and Save changes. Choose Closed to stop it; targets are not deleted."],
+  see: "Conversions, business amount, progress bars and days left for each target.", mistakes: ["Ignoring the duplicate-target warning. Check the existing target before saving another.", "Counting a conversion whose converted date is outside the period."],
+  callouts: [{ kind: "tip", text: "Team conversions follow the Manager's reporting chain, or the ADO's active partner-code links. Conversion credit stays with the owner at conversion." }],
+};
+export const T_REVIEW_LEAVE: TaskGuide = {
+  id: "review-leave", title: "Approve or reject leave", category: "leave", module: "leave",
+  where: "Menu → Leave → Review requests", to: "/leave", before: ["Review only requests the app allows you to approve."],
+  steps: ["Open Leave.", "Tap Review requests.", "Read the person's dates and reason.", "Add a Note (optional) to explain your decision.", "Tap Approve or Reject."], see: "The request's status changes and your note is shown on it.", mistakes: ["Using My leave when you want to review your team's requests.", "Trying to review a request outside your allowed team."],
+};
+export const T_TEAM_ATTENDANCE: TaskGuide = {
+  id: "team-attendance", title: "Review team attendance", category: "attendance", module: "attendance",
+  where: "Menu → Attendance → My team / All employees", to: "/attendance", before: ["Choose the month you want to review."],
+  steps: ["Open Attendance.", "Select My team. HR and Admin see All employees instead.", "Choose the month and use the available filters.", "Read check-in, check-out and hours in Attendance history."], see: "Attendance for the people you may see.", mistakes: ["Expecting Managers or HR to see Manage Employee Attendance. Corrections are for Admin and Super Admin only."],
+};
+export const T_USERS: TaskGuide = {
+  id: "manage-users", title: "Add or update a user", category: "administration", module: "employees",
+  where: "Menu → Users → Add user / Edit", to: "/admin/employees", before: ["Have the person's name, username and work email.", "Use a temporary password that meets the length shown on the form."],
+  steps: ["Open Users.", "Tap Add user and fill Full name, Username, Email, Temporary password and Role.", "Tap Create account.", "In the details window, complete the work details and Reporting managers.", "Choose Company access and the available Office locations and Leave policy fields.", "Tap Save changes.", "For an existing person, search by name, username, email or code and tap Edit.", "Share the temporary password privately and ask the person to change it in Profile."],
+  see: "The account appears in Users. Fields you cannot change stay unavailable.", mistakes: ["Adding the same person twice.", "Expecting HR to change roles or partner codes, or to use Import. Those actions are restricted."],
+};
+export const T_IMPORT: TaskGuide = {
+  id: "bulk-import", title: "Import users or customers from a file", category: "administration", module: "employees",
+  where: "Menu → Users → Import, or Customers → Import", to: "/admin/employees", before: ["Only Admin and Super Admin can import.", "Prepare an Excel or CSV file with no more than 500 rows."],
+  steps: ["Open Users or Customers and tap Import.", "Tap Download template and read its instructions.", "Fill the template and save it as Excel or CSV.", "Tap Upload file.", "Read the preview. Correct errors and duplicate rows before continuing.", "Check the number of valid rows. Tap the Import button showing that number, then confirm when asked.", "Download the error report if rows were skipped. Tap Close when done."],
+  see: "Valid rows are imported. Invalid rows are explained in the preview and error report.", mistakes: ["Uploading a file with different column headings.", "Assuming an import overwrites existing records. It does not."],
+  callouts: [{ kind: "warning", text: "Do not put passwords into the import file. User imports create random passwords and cannot assign Super Admin." }],
+};
+export const T_PARTNER_CODES: TaskGuide = {
+  id: "manage-partner-codes", title: "Add or change an agent's partner code", category: "administration", module: "employees",
+  where: "Menu → Users → Edit → Partner codes", to: "/admin/employees", before: ["Only Admin and Super Admin manage partner codes.", "Have the partner company, agent code and ADO for this company."],
+  steps: ["Open Users and search for the Agent or ADO.", "Tap Edit and find Partner codes (agent code and ADO per company).", "Choose the company, type the code, choose Status and ADO for this company.", "Tap Add code.", "For an existing code, tap Edit, make the change and tap Update code.", "Use End when a code is no longer used."],
+  see: "The code and ADO are saved for that partner company. Ended links remain in history.", mistakes: ["Changing Reporting managers and expecting the ADO company link to change too.", "Using one company code for every company."],
+};
+export const T_PARTNERS: TaskGuide = {
+  id: "manage-partners-products", title: "Manage partner companies, categories and products", category: "administration", module: null,
+  where: "Menu → Partners & Products", to: "/partners", before: ["Only Admin and Super Admin open this page."],
+  steps: ["Open Partners & Products.", "Under Partner companies, enter Name, Type and Categories offered. Tap Add company.", "To change a company, tap Edit, then Save company.", "Under Categories, enter a name and tap Add category. Use Rename and Save to change it.", "Under Products, choose Partner company, Category and Product name. Tap Add product.", "Use Edit and Save product to change a product.", "Switch Active off to stop offering an item, without removing old leads."],
+  see: "Active choices appear in lead forms and filters.", mistakes: ["Adding a product before giving its company a category.", "Looking here for Lead sources or Lost reasons. They are in Settings → Lead options."],
+};
+export const T_LEAD_OPTIONS: TaskGuide = {
+  id: "manage-lead-options", title: "Manage lead sources and lost reasons", category: "administration", module: null,
+  where: "Menu → Settings → Lead options", to: "/super-admin/settings", before: ["Only Admin and Super Admin manage these lists. Admin sees only Lead options in Settings."],
+  steps: ["Open Settings and choose Lead options.", "Under Lead sources or Lost reasons, type the new label and tap Add.", "To change a label, tap Rename, change the text and tap Save.", "Switch Active off to stop using a choice for new entries."],
+  see: "The same lists are used by lead forms and filters. Existing records are kept.", mistakes: ["Looking for these lists in Partners & Products.", "Switching off a choice when you only wanted to rename it."],
+};
+export const T_CORRECT_ATTENDANCE: TaskGuide = {
+  id: "correct-attendance", title: "Correct a user's attendance", category: "attendance", module: "attendance",
+  where: "Menu → Attendance → Manage Employee Attendance", to: "/attendance", before: ["Only Admin and Super Admin can correct attendance.", "Check the actual times and why they need changing."],
+  steps: ["Open Attendance and tap Manage Employee Attendance beside the page title.", "Search for the User and choose Attendance date.", "If several sessions are shown, select the right Attendance session.", "Change Check-in time, Check-out time and the dates. Use the following date for an overnight check-out.", "Fill Correction reason (required).", "Tap Save Changes.", "Read Correction history below the editor."],
+  see: "The existing record is updated, or a missing record is added. The reason and before-and-after times are recorded.", mistakes: ["Making check-out earlier than check-in.", "Adding another record when an existing session needs correcting."],
+  callouts: [{ kind: "warning", text: "Finalized payroll may need review after an attendance correction. Super Admin must reopen and recalculate it when warned." }],
+};
+export const T_ANNOUNCEMENTS: TaskGuide = {
+  id: "publish-announcement", title: "Publish an announcement", category: "content", module: "announcements",
+  where: "Menu → Announcements → New announcement", to: "/announcements", before: ["Prepare a short title and message. Decide who should receive it."],
+  steps: ["Open Announcements and tap New announcement.", "Fill Title and Message.", "Choose the audience using the role and company choices, or the all-audience choices.", "Tap Publish.", "Use Edit announcement to change the message. Use Hide or Show to change whether it appears."],
+  see: "The announcement appears to its chosen audience.", mistakes: ["Choosing no audience and expecting everyone to see it."],
+};
+export const T_DOCUMENTS: TaskGuide = {
+  id: "share-documents", title: "Find or share documents", category: "content", module: "documents",
+  where: "Menu → Documents", to: "/documents", before: ["You need permission to upload if you want to share a file."],
+  steps: ["Open Documents and search or open the needed folder.", "To read a file, use its View or Download icon.", "To share a file, check Uploads visible to and choose the right audience.", "Tap Upload and select the file.", "If needed, tap New folder to organize files."],
+  see: "The file is listed for the people allowed to see it.", mistakes: ["Sharing a private file with all staff by mistake. Check the audience first."],
+};
+export const T_REPORTS: TaskGuide = {
+  id: "review-reports", title: "Review and download a report", category: "reports", module: "reports",
+  where: "Menu → Reports", to: "/reports", before: ["Decide the report and dates. Only reports for pages you can open are offered."],
+  steps: ["Open Reports.", "Choose one of the report buttons shown.", "Choose Employee, Company, From, To and Status where offered.", "Read the totals and rows.", "Tap Export CSV to download the displayed report."],
+  see: "A report limited to the people and records you may see.", mistakes: ["Expecting a report for a page you cannot open.", "Leaving a filter selected and thinking some records are missing."],
+};
+export const T_CUSTOMER_HISTORY: TaskGuide = {
+  id: "customer-change-history", title: "Read a customer's change history", category: "leads", module: "customers",
+  where: "Menu → Customers → open a customer", to: "/customers", before: ["History is visible to Admin, Super Admin and Managers who may see the customer."],
+  steps: ["Open Customers and select the customer.", "Find the change history on the customer page.", "Read who made the change, when it happened, and the old and new values."],
+  see: "A read-only record of customer changes.", mistakes: ["Trying to edit history. Correct the customer's details instead; the next change is recorded too."],
+};
+export const T_ROLES: TaskGuide = {
+  id: "roles-permissions", title: "Review Roles & Permissions", category: "administration", module: "settings",
+  where: "Menu → Settings → Roles & Permissions", to: "/super-admin/settings", before: ["Only Super Admin opens this tab.", "Check with the office before changing who can do what."],
+  steps: ["Open Settings and tap Roles & Permissions.", "Choose the role under Roles.", "Review each group of pages and the available View, Create, Edit, Delete and Approve choices.", "Change only the choices needed for that person's work.", "Tap Save permissions."],
+  see: "The menu and page actions follow the saved permissions. Team and company limits still apply.", mistakes: ["Expecting View to allow every action.", "Trying to change the locked Super Admin role."],
+  callouts: [{ kind: "warning", text: "Giving access to a page does not remove record-level limits. Company Managers still have their special restrictions." }],
+};
+export const T_SETTINGS: TaskGuide = {
+  id: "office-settings", title: "Find office settings and locations", category: "administration", module: "settings",
+  where: "Menu → Settings → Organization / Locations", to: "/super-admin/settings", before: ["Only Super Admin can open all Settings tabs.", "Confirm office details before saving changes."],
+  steps: ["Open Settings.", "In Organization, check Company details and Working days & hours. Use Save organization settings for approved changes.", "In Locations, tap Add location, enter the office details and tap Save.", "Use GPS attendance office settings to open the office GPS page when needed.", "Use Staff or Users → Edit to assign people's available office locations."],
+  see: "Office details and locations are saved for use by the existing app.", mistakes: ["Confusing internal companies in Organization with partner companies in Partners & Products.", "Changing attendance settings just to correct one person's time. Use Manage Employee Attendance for corrections."],
+};
+export const T_PAYROLL: TaskGuide = {
+  id: "review-payroll", title: "Review and finalize monthly payroll", category: "reports", module: "payroll",
+  where: "Menu → Payroll", to: "/payroll", before: ["Check salary details, attendance and leave first.", "Only use the actions allowed for your account."],
+  steps: ["Open Payroll and choose Employee and Month.", "Tap Calculate for a new month, or Recalculate for a draft.", "Read Salary breakdown, Days and Final payable.", "When everything is correct, tap Finalize and confirm.", "If a finalized month needs correction, use Reopen, then Recalculate.", "Read past months in Payroll history."],
+  see: "The monthly amount and its draft or finalized status.", mistakes: ["Finalizing before checking attendance and salary.", "Ignoring an attendance-review warning on a finalized month."],
+  callouts: [{ kind: "warning", text: "Only Super Admin can reopen a finalized month. Recalculate and check it again before using the amount." }],
+};
+
+export const OFFICE_FAQ: Faq[] = [
+  { q: "A user is missing from a list.", a: "Check the filters and whether the person is in the company or reporting team you may see." },
+  { q: "I cannot edit a lead.", a: "An extra assignee has a read-only view but can record follow-ups. The owner and permitted managers or Admins can edit." },
+  { q: "Reassign lead will not continue.", a: "Select the new owner and fill Reason or handover note. Managers must choose an eligible team member." },
+  { q: "It says a mobile number already exists.", a: "Search for the saved customer first. A number cannot be reused for a customer you cannot see; ask your office Admin." },
+  { q: "My report has fewer records than expected.", a: "Check the date, person, company and status filters. Reports show only records you may see." },
+  { q: "I cannot convert a lead.", a: "Use Mark as converted and enter the company, category, amount and date. A Converted lead cannot be converted twice." },
+  { q: "Team target progress looks wrong.", a: "Check converted dates, company and category scope. Include team's conversions counts the Manager's reporting chain or the ADO's active partner-code links." },
+  T_FORGOT, T_ACCESS_DENIED,
+];

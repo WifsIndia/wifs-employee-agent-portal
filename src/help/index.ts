@@ -4,6 +4,10 @@ import { agentGuide } from "./roles/agent";
 import { adoGuide } from "./roles/ado";
 import { employeeGuide } from "./roles/employee";
 import { companyManagerGuide } from "./roles/company-manager";
+import { managerGuide } from "./roles/manager";
+import { hrGuide } from "./roles/hr";
+import { adminGuide } from "./roles/admin";
+import { superAdminGuide } from "./roles/super-admin";
 
 export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
 
@@ -11,12 +15,15 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: "Super Admin", admin: "Admin", hr: "HR", manager: "Manager", ado: "ADO", agent: "Agent", employee: "Employee", company_manager: "Company Manager",
 };
 
-/** Part 1 guides. Manager, HR, Admin and Super Admin are added in Part 2. */
-export const GUIDES: Partial<Record<AppRole, RoleGuide>> = {
+export const GUIDES: Record<AppRole, RoleGuide> = {
   agent: agentGuide,
   ado: adoGuide,
   employee: employeeGuide,
   company_manager: companyManagerGuide,
+  manager: managerGuide,
+  hr: hrGuide,
+  admin: adminGuide,
+  super_admin: superAdminGuide,
 };
 
 export function rolesForUser(roles: AppRole[]): AppRole[] {

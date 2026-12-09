@@ -7,6 +7,7 @@ import { Loading } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { GUIDES, rolesForUser, visibleTasks } from "@/help";
 import { Callout } from "@/components/help/HelpUI";
+import { HelpPdfDownload } from "@/components/help/HelpPdfDownload";
 
 export const Route = createFileRoute("/_authenticated/help/$guideId")({
   validateSearch: (s: Record<string, unknown>): { role?: string } => (typeof s["role"] === "string" ? { role: s["role"] } : {}),
@@ -41,6 +42,7 @@ function GuidePage() {
         <Link to="/help" search={role ? { role } : {}} className="text-primary hover:underline">Help</Link> › {task.title}
       </nav>
       <h1 className="break-words font-display text-2xl font-bold">{task.title}</h1>
+      {role && GUIDES[role] && <HelpPdfDownload guide={GUIDES[role]} modules={task.module ? [task.module] : []} task={task} />}
       <section className={box}><h2 className={h}><MapPinned className="size-5 text-primary" aria-hidden />Where to find it</h2><p className="break-words">{task.where}</p></section>
       <section className={box}><h2 className={h}><ClipboardCheck className="size-5 text-primary" aria-hidden />Before you start</h2>
         <ul className="list-disc space-y-1 pl-6">{task.before.map((b) => <li key={b}>{b}</li>)}</ul></section>
