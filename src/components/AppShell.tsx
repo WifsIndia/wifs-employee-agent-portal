@@ -25,6 +25,7 @@ import {
   CalendarRange,
   Building2,
   Target,
+  CircleHelp,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,6 +64,7 @@ const I = {
   links: { to: "/useful-links", label: "Useful Links", icon: Link2 },
   tutorials: { to: "/tutorials", label: "Tutorial Videos", icon: MonitorPlay },
   profile: { to: "/profile", label: "Profile", icon: UserRound },
+  help: { to: "/help", label: "Help", icon: CircleHelp },
 } satisfies Record<string, NavItem>;
 
 type NavEntry = { item: NavItem; module: string | null; roles?: AppRole[] };
@@ -93,6 +95,7 @@ const NAV: NavEntry[] = [
   { item: I.links, module: "useful_links" },
   { item: I.tutorials, module: "tutorials" },
   { item: I.profile, module: null },
+  { item: I.help, module: null },
 ];
 
 /** Page gate: requires View on a module (Super Admin always passes). The database still enforces access. */
@@ -196,6 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-base font-semibold">WiFS Employee Portal</p>
           </div>
+          <Link to="/help" className="shrink-0 rounded-md p-2 hover:bg-muted" aria-label="Help" title="Help"><CircleHelp className="size-5" /></Link>
           {showNotif && <Link to="/notifications" className="relative shrink-0 rounded-md p-2 hover:bg-muted" aria-label="Notifications">
             <Bell className="size-5" />
             {unread > 0 && (

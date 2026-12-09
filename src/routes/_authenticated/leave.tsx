@@ -1,3 +1,4 @@
+import { HelpLink } from "@/components/help/HelpUI";
 import { RequireModule } from "@/components/AppShell";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -110,6 +111,7 @@ function LeavePage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader title="Leave" description="Apply for leave and see the status of your requests." />
+      <HelpLink guideIds={["apply-leave"]} />
       {canReview && (
         <div className="flex gap-2">
           <Button size="sm" variant={tab === "mine" ? "default" : "outline"} onClick={() => setTab("mine")}>

@@ -8,6 +8,7 @@ import { Plus, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { HelpLink } from "@/components/help/HelpUI";
 import { PageHeader, Empty, AccessDenied, StatCard, StatusPill, RequireModule } from "@/components/AppShell";
 import { businessQuery, type BusinessData } from "@/lib/business.queries";
 import { byInteraction, customerMatches, customerSummary, followUpState, interactionLabel, interactionTime, isClosed, label, leadProductLabel, lostReasonLabel, overdue, rupees, sourceLabel, OUTCOME_LABELS, STATUSES, type Lead, type Activity, type CustomerHistory } from "@/lib/business";
@@ -61,7 +62,7 @@ export function LeadsView({ search, status, due, owner, category, company, produ
   const mine = data.leads.filter((l) => assignedTo(l, data.userId));
   const count = (state: DueFilter) => mine.filter((l) => followUpState(l, today) === state).length;
   const owners = orderUsers(data.people.filter((p) => p.id !== data.userId && data.leads.some((l) => assignedTo(l, p.id))), roles, (p) => p.id, (p) => p.full_name);
-  return <RequireModule module="leads"><PageHeader title="Leads" action={data.create && <Button onClick={() => setCreate(true)}><Plus />New lead</Button>} />
+  return <RequireModule module="leads"><PageHeader title="Leads" action={data.create && <Button onClick={() => setCreate(true)}><Plus />New lead</Button>} /><HelpLink guideIds={["add-lead", "cm-company-leads"]} />
     <h2 className="mb-2 text-sm font-semibold text-muted-foreground">My follow-ups</h2>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{([['overdue','Overdue'],['unscheduled','Pending: no follow-up date'],['today','Due today'],['upcoming','Upcoming']] as const).map(([key, title]) => <button key={key} type="button" className="text-left" aria-pressed={due === key && owner === 'me'} onClick={() => change({ ...current, due: due === key && owner === 'me' ? '' : key, owner: 'me' })}><StatCard label={title} value={count(key)} hint={due === key && owner === 'me' ? 'Showing these leads' : 'Show my leads'} /></button>)}</div>
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Input aria-label="Search leads" value={search} onChange={(e) => change({ ...current, q: e.target.value })} placeholder="Customer, mobile or Lead ID" />

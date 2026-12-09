@@ -1,3 +1,4 @@
+import { HelpLink } from "@/components/help/HelpUI";
 import { RequireModule } from "@/components/AppShell";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -85,6 +86,7 @@ function AttendancePage() {
         description="Check in when you arrive at the office and check out when you leave."
         action={<AdminAttendanceManagement />}
       />
+      <HelpLink guideIds={["check-in-out"]} />
       <div className="max-w-2xl">
         <AttendanceCard />
       </div>

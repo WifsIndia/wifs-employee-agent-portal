@@ -18,6 +18,7 @@ import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCustomersRouteImport } from './routes/_authenticated/customers'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDocumentsRouteImport } from './routes/_authenticated/documents'
+import { Route as AuthenticatedHelpRouteImport } from './routes/_authenticated/help'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
 import { Route as AuthenticatedLeaveRouteImport } from './routes/_authenticated/leave'
 import { Route as AuthenticatedMeetingsRouteImport } from './routes/_authenticated/meetings'
@@ -35,6 +36,8 @@ import { Route as AuthenticatedWorkLogRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAdminEmployeesRouteImport } from './routes/_authenticated/admin.employees'
 import { Route as AuthenticatedCustomersIndexRouteImport } from './routes/_authenticated/customers.index'
 import { Route as AuthenticatedCustomersCustomerIdRouteImport } from './routes/_authenticated/customers.$customerId'
+import { Route as AuthenticatedHelpIndexRouteImport } from './routes/_authenticated/help.index'
+import { Route as AuthenticatedHelpGuideIdRouteImport } from './routes/_authenticated/help.$guideId'
 import { Route as AuthenticatedLeadsIndexRouteImport } from './routes/_authenticated/leads.index'
 import { Route as AuthenticatedLeadsLeadIdRouteImport } from './routes/_authenticated/leads.$leadId'
 import { Route as AuthenticatedSuperAdminSettingsRouteImport } from './routes/_authenticated/super-admin.settings'
@@ -83,6 +86,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
 const AuthenticatedDocumentsRoute = AuthenticatedDocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHelpRoute = AuthenticatedHelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedLeadsRoute = AuthenticatedLeadsRouteImport.update({
@@ -175,6 +183,17 @@ const AuthenticatedCustomersCustomerIdRoute =
     path: '/$customerId',
     getParentRoute: () => AuthenticatedCustomersRoute,
   } as any)
+const AuthenticatedHelpIndexRoute = AuthenticatedHelpIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedHelpRoute,
+} as any)
+const AuthenticatedHelpGuideIdRoute =
+  AuthenticatedHelpGuideIdRouteImport.update({
+    id: '/$guideId',
+    path: '/$guideId',
+    getParentRoute: () => AuthenticatedHelpRoute,
+  } as any)
 const AuthenticatedLeadsIndexRoute = AuthenticatedLeadsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -208,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/customers': typeof AuthenticatedCustomersRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/documents': typeof AuthenticatedDocumentsRoute
+  '/help': typeof AuthenticatedHelpRouteWithChildren
   '/leads': typeof AuthenticatedLeadsRouteWithChildren
   '/leave': typeof AuthenticatedLeaveRoute
   '/meetings': typeof AuthenticatedMeetingsRoute
@@ -224,9 +244,11 @@ export interface FileRoutesByFullPath {
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
+  '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
   '/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/help/': typeof AuthenticatedHelpIndexRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
   '/admin/settings/office-location': typeof AuthenticatedAdminSettingsOfficeLocationRoute
 }
@@ -253,9 +275,11 @@ export interface FileRoutesByTo {
   '/work-log': typeof AuthenticatedWorkLogRoute
   '/admin/employees': typeof AuthenticatedAdminEmployeesRoute
   '/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
+  '/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
   '/customers': typeof AuthenticatedCustomersIndexRoute
+  '/help': typeof AuthenticatedHelpIndexRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
   '/admin/settings/office-location': typeof AuthenticatedAdminSettingsOfficeLocationRoute
 }
@@ -270,6 +294,7 @@ export interface FileRoutesById {
   '/_authenticated/customers': typeof AuthenticatedCustomersRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/documents': typeof AuthenticatedDocumentsRoute
+  '/_authenticated/help': typeof AuthenticatedHelpRouteWithChildren
   '/_authenticated/leads': typeof AuthenticatedLeadsRouteWithChildren
   '/_authenticated/leave': typeof AuthenticatedLeaveRoute
   '/_authenticated/meetings': typeof AuthenticatedMeetingsRoute
@@ -286,9 +311,11 @@ export interface FileRoutesById {
   '/_authenticated/work-log': typeof AuthenticatedWorkLogRoute
   '/_authenticated/admin/employees': typeof AuthenticatedAdminEmployeesRoute
   '/_authenticated/customers/$customerId': typeof AuthenticatedCustomersCustomerIdRoute
+  '/_authenticated/help/$guideId': typeof AuthenticatedHelpGuideIdRoute
   '/_authenticated/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/_authenticated/super-admin/settings': typeof AuthenticatedSuperAdminSettingsRoute
   '/_authenticated/customers/': typeof AuthenticatedCustomersIndexRoute
+  '/_authenticated/help/': typeof AuthenticatedHelpIndexRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
   '/_authenticated/admin/settings/office-location': typeof AuthenticatedAdminSettingsOfficeLocationRoute
 }
@@ -303,6 +330,7 @@ export interface FileRouteTypes {
     | '/customers'
     | '/dashboard'
     | '/documents'
+    | '/help'
     | '/leads'
     | '/leave'
     | '/meetings'
@@ -319,9 +347,11 @@ export interface FileRouteTypes {
     | '/work-log'
     | '/admin/employees'
     | '/customers/$customerId'
+    | '/help/$guideId'
     | '/leads/$leadId'
     | '/super-admin/settings'
     | '/customers/'
+    | '/help/'
     | '/leads/'
     | '/admin/settings/office-location'
   fileRoutesByTo: FileRoutesByTo
@@ -348,9 +378,11 @@ export interface FileRouteTypes {
     | '/work-log'
     | '/admin/employees'
     | '/customers/$customerId'
+    | '/help/$guideId'
     | '/leads/$leadId'
     | '/super-admin/settings'
     | '/customers'
+    | '/help'
     | '/leads'
     | '/admin/settings/office-location'
   id:
@@ -364,6 +396,7 @@ export interface FileRouteTypes {
     | '/_authenticated/customers'
     | '/_authenticated/dashboard'
     | '/_authenticated/documents'
+    | '/_authenticated/help'
     | '/_authenticated/leads'
     | '/_authenticated/leave'
     | '/_authenticated/meetings'
@@ -380,9 +413,11 @@ export interface FileRouteTypes {
     | '/_authenticated/work-log'
     | '/_authenticated/admin/employees'
     | '/_authenticated/customers/$customerId'
+    | '/_authenticated/help/$guideId'
     | '/_authenticated/leads/$leadId'
     | '/_authenticated/super-admin/settings'
     | '/_authenticated/customers/'
+    | '/_authenticated/help/'
     | '/_authenticated/leads/'
     | '/_authenticated/admin/settings/office-location'
   fileRoutesById: FileRoutesById
@@ -457,6 +492,13 @@ declare module '@tanstack/react-router' {
       path: '/documents'
       fullPath: '/documents'
       preLoaderRoute: typeof AuthenticatedDocumentsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/help': {
+      id: '/_authenticated/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof AuthenticatedHelpRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/leads': {
@@ -578,6 +620,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustomersCustomerIdRouteImport
       parentRoute: typeof AuthenticatedCustomersRoute
     }
+    '/_authenticated/help/': {
+      id: '/_authenticated/help/'
+      path: '/'
+      fullPath: '/help/'
+      preLoaderRoute: typeof AuthenticatedHelpIndexRouteImport
+      parentRoute: typeof AuthenticatedHelpRoute
+    }
+    '/_authenticated/help/$guideId': {
+      id: '/_authenticated/help/$guideId'
+      path: '/$guideId'
+      fullPath: '/help/$guideId'
+      preLoaderRoute: typeof AuthenticatedHelpGuideIdRouteImport
+      parentRoute: typeof AuthenticatedHelpRoute
+    }
     '/_authenticated/leads/': {
       id: '/_authenticated/leads/'
       path: '/'
@@ -626,6 +682,19 @@ const AuthenticatedCustomersRouteWithChildren =
     AuthenticatedCustomersRouteChildren,
   )
 
+interface AuthenticatedHelpRouteChildren {
+  AuthenticatedHelpGuideIdRoute: typeof AuthenticatedHelpGuideIdRoute
+  AuthenticatedHelpIndexRoute: typeof AuthenticatedHelpIndexRoute
+}
+
+const AuthenticatedHelpRouteChildren: AuthenticatedHelpRouteChildren = {
+  AuthenticatedHelpGuideIdRoute: AuthenticatedHelpGuideIdRoute,
+  AuthenticatedHelpIndexRoute: AuthenticatedHelpIndexRoute,
+}
+
+const AuthenticatedHelpRouteWithChildren =
+  AuthenticatedHelpRoute._addFileChildren(AuthenticatedHelpRouteChildren)
+
 interface AuthenticatedLeadsRouteChildren {
   AuthenticatedLeadsLeadIdRoute: typeof AuthenticatedLeadsLeadIdRoute
   AuthenticatedLeadsIndexRoute: typeof AuthenticatedLeadsIndexRoute
@@ -645,6 +714,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCustomersRoute: typeof AuthenticatedCustomersRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocumentsRoute: typeof AuthenticatedDocumentsRoute
+  AuthenticatedHelpRoute: typeof AuthenticatedHelpRouteWithChildren
   AuthenticatedLeadsRoute: typeof AuthenticatedLeadsRouteWithChildren
   AuthenticatedLeaveRoute: typeof AuthenticatedLeaveRoute
   AuthenticatedMeetingsRoute: typeof AuthenticatedMeetingsRoute
@@ -670,6 +740,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCustomersRoute: AuthenticatedCustomersRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocumentsRoute: AuthenticatedDocumentsRoute,
+  AuthenticatedHelpRoute: AuthenticatedHelpRouteWithChildren,
   AuthenticatedLeadsRoute: AuthenticatedLeadsRouteWithChildren,
   AuthenticatedLeaveRoute: AuthenticatedLeaveRoute,
   AuthenticatedMeetingsRoute: AuthenticatedMeetingsRoute,
