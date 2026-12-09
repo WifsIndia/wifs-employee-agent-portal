@@ -13,14 +13,16 @@ import { PARTNER_TYPES, label, type Catalog } from "@/lib/business";
 const KEY = ["partner-catalog"];
 function useCatalog() {
   return useQuery({ queryKey: KEY, queryFn: async (): Promise<Catalog> => {
-    const [categories, companies, offers, products] = await Promise.all([
+    const [categories, companies, offers, products, sources, lostReasons] = await Promise.all([
       supabase.from("product_categories").select("id, code, name, active, sort_order").order("sort_order").order("name"),
       supabase.from("companies").select("id, name, active, partner_type").eq("kind", "partner").order("name"),
       supabase.from("partner_company_categories").select("company_id, category_id"),
       supabase.from("products").select("id, name, active, category_id, company_id").order("name"),
+      supabase.from("lead_sources").select("code, label, active, sort_order").order("sort_order").order("label"),
+      supabase.from("lead_lost_reasons").select("code, label, active, sort_order").order("sort_order").order("label"),
     ]);
-    for (const r of [categories, companies, offers, products]) if (r.error) throw r.error;
-    return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [] };
+    for (const r of [categories, companies, offers, products, sources, lostReasons]) if (r.error) throw r.error;
+    return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [], sources: sources.data ?? [], lostReasons: lostReasons.data ?? [] };
   } });
 }
 const fail = (e: { message?: string; code?: string } | null) => {
@@ -34,7 +36,7 @@ export function PartnersAdmin() {
   const qc = useQueryClient();
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ["partner-companies"] }), qc.invalidateQueries({ queryKey: ["business-activity"] })]);
   if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  return <div className="space-y-8"><Companies data={data} refresh={refresh} /><Categories data={data} refresh={refresh} /><Products data={data} refresh={refresh} /></div>;
+  return <div className="space-y-8"><Companies data={data} refresh={refresh} /><Categories data={data} refresh={refresh} /><Products data={data} refresh={refresh} /><ManagedOptions title="Lead sources" description="Choices available when creating or editing a lead." table="lead_sources" options={data.sources} refresh={refresh} /><ManagedOptions title="Lost reasons" description="Reasons required when a follow-up marks a lead Lost." table="lead_lost_reasons" options={data.lostReasons} refresh={refresh} /></div>;
 }
 
 type P = { data: Catalog; refresh: () => Promise<unknown> };
@@ -119,6 +121,39 @@ function Products({ data, refresh }: P) {
       <Field label="Product name"><Input value={f.name} maxLength={120} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       <div className="flex gap-2 sm:col-span-3"><Button size="sm" disabled={!f.name.trim() || !f.company_id || !f.category_id} onClick={save}>{f.id ? "Save product" : "Add product"}</Button>{f.id && <Button size="sm" variant="outline" onClick={() => setF(blank)}>Cancel</Button>}</div>
       {f.company_id && !offered.length && <p className="text-xs text-muted-foreground sm:col-span-3">This company has no categories yet. Edit the company above to add them.</p>}
+    </div>
+  </section>;
+}
+
+function ManagedOptions({ title, description, table, options, refresh }: {
+  title: string; description: string; table: "lead_sources" | "lead_lost_reasons";
+  options: Catalog["sources"]; refresh: () => Promise<unknown>;
+}) {
+  const blank = { originalCode: "", code: "", label: "" };
+  const [f, setF] = useState(blank);
+  const save = async () => {
+    const code = f.code.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "");
+    const row = { label: f.label.trim(), active: true };
+    const r = f.originalCode
+      ? await supabase.from(table).update(row).eq("code", f.originalCode)
+      : await supabase.from(table).insert({ ...row, code, sort_order: options.length ? Math.max(...options.map((o) => o.sort_order)) + 10 : 10 });
+    if (fail(r.error)) return;
+    toast.success(`${title.slice(0, -1)} saved`); setF(blank); await refresh();
+  };
+  const toggle = async (code: string, active: boolean) => {
+    if (!fail((await supabase.from(table).update({ active }).eq("code", code)).error)) await refresh();
+  };
+  return <section className="space-y-3">
+    <div><h2 className="text-lg font-semibold">{title}</h2><p className="text-sm text-muted-foreground">{description}</p></div>
+    <Table><TableHeader><TableRow><TableHead>Label</TableHead><TableHead>Active</TableHead><TableHead /></TableRow></TableHeader>
+      <TableBody>{options.map((o) => <TableRow key={o.code}><TableCell className="font-medium">{o.label}</TableCell>
+        <TableCell><Switch aria-label={`${o.label} active`} checked={o.active} onCheckedChange={(v) => toggle(o.code, v)} /></TableCell>
+        <TableCell><Button size="sm" variant="outline" onClick={() => setF({ originalCode: o.code, code: o.code, label: o.label })}>Rename</Button></TableCell>
+      </TableRow>)}</TableBody></Table>
+    <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border p-3">
+      <Field label={f.originalCode ? `Rename ${title.toLowerCase().slice(0, -1)}` : `New ${title.toLowerCase().slice(0, -1)}`}><Input value={f.label} maxLength={100} onChange={(e) => setF({ ...f, label: e.target.value, code: f.originalCode || e.target.value })} /></Field>
+      <Button size="sm" disabled={!f.label.trim() || !f.code.trim()} onClick={save}>{f.originalCode ? "Save" : "Add"}</Button>
+      {f.originalCode && <Button size="sm" variant="outline" onClick={() => setF(blank)}>Cancel</Button>}
     </div>
   </section>;
 }

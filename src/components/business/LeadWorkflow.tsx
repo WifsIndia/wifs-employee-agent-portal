@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { StatusPill } from "@/components/AppShell";
 import { recordFollowUp, rescheduleFollowUp, reassignLead } from "@/lib/business.functions";
 import type { BusinessData } from "@/lib/business.queries";
-import { daysBetween, followUpState, interactionLabel, label, recordFollowUpInput, rescheduleInput, INTERACTIONS, OUTCOMES, OUTCOME_LABELS, type Lead, type LeadHistory } from "@/lib/business";
+import { companiesFor, daysBetween, followUpState, interactionLabel, label, recordFollowUpInput, rescheduleInput, INTERACTIONS, OPEN_STATUSES, OUTCOMES, OUTCOME_LABELS, type Lead, type LeadHistory } from "@/lib/business";
 import { formatDate, todayISO } from "@/lib/format";
 import { Field, message, selectClass, useRefresh } from "./Editors";
 
@@ -38,43 +38,62 @@ export function FollowUpPanel({ lead, data }: { lead: Lead; data: BusinessData }
       <div><dt className="text-xs uppercase text-muted-foreground">Current status</dt><dd><StatusPill status={lead.status} /></dd></div>
     </dl>
     {canAct || canReschedule || canAssign ? <div className="flex flex-wrap gap-2">
-      {canAct && <Button onClick={() => setDialog({ kind: "record", outcome: "IN_PROGRESS" })}><PhoneCall />Record follow-up</Button>}
+      {canAct && <Button onClick={() => setDialog({ kind: "record", outcome: "FOLLOW_UP" })}><PhoneCall />Record follow-up</Button>}
       {canReschedule && <Button variant="outline" onClick={() => setDialog({ kind: "reschedule" })}><CalendarClock />{lead.next_follow_up ? "Reschedule follow-up" : "Schedule follow-up"}</Button>}
       {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "CONVERTED" })}><CheckCircle2 />Mark as converted</Button>}
       {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "LOST" })}><XCircle />Mark as lost</Button>}
       {canAssign && <Button variant="outline" onClick={() => setDialog({ kind: "assign" })}><UserRoundCog />Reassign lead</Button>}
     </div> : <p className="text-sm text-muted-foreground">You can view this lead and its history, but your role cannot update follow-ups. Ask your manager or administrator.</p>}
     {canReschedule && !canAct && <p className="text-xs text-muted-foreground">Recording interactions needs Business Activity Create and Edit permission.</p>}
-    {dialog?.kind === "record" && <FollowUpDialog lead={lead} outcome={dialog.outcome} closeAllowed={!data.companyManager} onClose={() => setDialog(null)} />}
+    {dialog?.kind === "record" && <FollowUpDialog lead={lead} data={data} outcome={dialog.outcome} closeAllowed={!data.companyManager} onClose={() => setDialog(null)} />}
     {dialog?.kind === "reschedule" && <RescheduleDialog lead={lead} onClose={() => setDialog(null)} />}
     {dialog?.kind === "assign" && <ReassignDialog lead={lead} data={data} onClose={() => setDialog(null)} />}
   </section>;
 }
 
-export function FollowUpDialog({ lead, outcome: initial, onClose, closeAllowed = true }: { lead: Lead; outcome: Outcome; onClose: () => void; closeAllowed?: boolean }) {
-  const [f, setF] = useState({ interaction_type: "CALL" as typeof INTERACTIONS[number], interaction_at: localNow(), outcome: initial, summary: "", next_action: "", next_follow_up: "", closing_notes: "" });
+export function FollowUpDialog({ lead, data, outcome: initial, onClose, closeAllowed = true }: { lead: Lead; data: BusinessData; outcome: Outcome; onClose: () => void; closeAllowed?: boolean }) {
+  const [f, setF] = useState({
+    interaction_type: "CALL" as typeof INTERACTIONS[number], interaction_at: localNow(), outcome: initial,
+    summary: "", next_action: "", next_follow_up: "", closing_notes: "",
+    partner_company_id: lead.partner_company_id ?? "", converted_amount: "", converted_date: todayISO(),
+    lost_reason: "", lost_reason_note: "",
+  });
   const [error, setError] = useState(""); const save = useServerFn(recordFollowUp); const refresh = useRefresh();
-  const progress = f.outcome === "IN_PROGRESS";
-  return <Dialog open onOpenChange={(open) => !open && onClose()}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{initial === "CONVERTED" ? "Mark as converted" : initial === "LOST" ? "Mark as lost" : "Record follow-up"}</DialogTitle><DialogDescription>{lead.lead_code} · saves one interaction and updates the lead together</DialogDescription></DialogHeader>
+  const open = f.outcome !== "CONVERTED" && f.outcome !== "LOST";
+  const stages = closeAllowed ? OUTCOMES : OPEN_STATUSES;
+  const category = data.catalog.categories.find((c) => c.id === lead.category_id)?.name ?? "Category unavailable";
+  return <Dialog open onOpenChange={(value) => !value && onClose()}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>{initial === "CONVERTED" ? "Mark as converted" : initial === "LOST" ? "Mark as lost" : "Record follow-up"}</DialogTitle><DialogDescription>{lead.lead_code} · saves one interaction and updates the lead together</DialogDescription></DialogHeader>
     <div className="grid gap-3 sm:grid-cols-2">
       <Field title="Interaction type *">{(id) => <select id={id} className={selectClass} value={f.interaction_type} onChange={(e) => setF({ ...f, interaction_type: e.target.value as typeof f.interaction_type })}>{INTERACTIONS.map((v) => <option key={v} value={v}>{interactionLabel(v)}</option>)}</select>}</Field>
       <Field title="Interaction date and time *">{(id) => <Input id={id} type="datetime-local" max={localNow()} value={f.interaction_at} onChange={(e) => setF({ ...f, interaction_at: e.target.value })} />}</Field>
     </div>
-    <fieldset className="space-y-2"><legend className="text-sm font-medium">Interaction outcome *</legend><div className="grid gap-2 sm:grid-cols-3">{OUTCOMES.filter((o) => closeAllowed || o === "IN_PROGRESS").map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${f.outcome === o ? "border-primary bg-primary/5 font-semibold" : "border-input"}`}><input type="radio" name="outcome" value={o} checked={f.outcome === o} onChange={() => setF({ ...f, outcome: o })} />{OUTCOME_LABELS[o]}</label>)}</div></fieldset>
+    <Field title="Lead stage after this follow-up *">{(id) => <select id={id} className={selectClass} value={f.outcome} onChange={(e) => setF({ ...f, outcome: e.target.value as Outcome })}>{stages.map((stage) => <option key={stage} value={stage}>{OUTCOME_LABELS[stage]}</option>)}</select>}</Field>
     <Field title="Interaction notes *">{(id) => <Textarea id={id} value={f.summary} maxLength={5000} placeholder="What was discussed with the customer?" onChange={(e) => setF({ ...f, summary: e.target.value })} />}</Field>
-    {progress ? <div className="grid gap-3 sm:grid-cols-2">
+    {open && <div className="grid gap-3 sm:grid-cols-2">
       <Field title="Next action *">{(id) => <Input id={id} value={f.next_action} maxLength={500} placeholder="e.g. Share policy brochure" onChange={(e) => setF({ ...f, next_action: e.target.value })} />}</Field>
       <Field title="Next follow-up date *">{(id) => <Input id={id} type="date" min={todayISO()} value={f.next_follow_up} onChange={(e) => setF({ ...f, next_follow_up: e.target.value })} />}</Field>
-    </div> : <Field title={f.outcome === "LOST" ? "Closing notes (e.g. reason lost)" : "Closing notes (e.g. policy or plan details)"}>{(id) => <Textarea id={id} value={f.closing_notes} maxLength={5000} onChange={(e) => setF({ ...f, closing_notes: e.target.value })} />}</Field>}
-    {!progress && <p className="text-sm text-muted-foreground">The lead will be marked {label(f.outcome)} and removed from active follow-up lists.</p>}
+    </div>}
+    {f.outcome === "CONVERTED" && <div className="space-y-3 rounded-lg border border-border p-3">
+      <p className="text-sm font-semibold">Business details · {category}</p>
+      <Field title="Partner company *">{(id) => <select id={id} className={selectClass} value={f.partner_company_id} onChange={(e) => setF({ ...f, partner_company_id: e.target.value })}><option value="">Choose a company</option>{companiesFor(data.catalog, lead.category_id ?? "", lead.partner_company_id ?? "").map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field title="Converted amount (₹) *">{(id) => <Input id={id} type="number" min="0.01" step="0.01" inputMode="decimal" value={f.converted_amount} onChange={(e) => setF({ ...f, converted_amount: e.target.value })} />}</Field>
+        <Field title="Converted date *">{(id) => <Input id={id} type="date" value={f.converted_date} onChange={(e) => setF({ ...f, converted_date: e.target.value })} />}</Field>
+      </div>
+      <Field title="Conversion note">{(id) => <Textarea id={id} value={f.closing_notes} maxLength={5000} onChange={(e) => setF({ ...f, closing_notes: e.target.value })} />}</Field>
+    </div>}
+    {f.outcome === "LOST" && <div className="space-y-3 rounded-lg border border-border p-3">
+      <Field title="Lost reason *">{(id) => <select id={id} className={selectClass} value={f.lost_reason} onChange={(e) => setF({ ...f, lost_reason: e.target.value })}><option value="">Choose a reason</option>{data.catalog.lostReasons.filter((r) => r.active).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}</select>}</Field>
+      <Field title="Lost reason note">{(id) => <Textarea id={id} value={f.lost_reason_note} maxLength={5000} onChange={(e) => setF({ ...f, lost_reason_note: e.target.value })} />}</Field>
+    </div>}
+    {!open && <p className="text-sm text-muted-foreground">The lead will be marked {label(f.outcome)} and removed from active follow-up lists.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <Button onClick={async () => {
-      setError("");
-      const at = f.interaction_at ? new Date(f.interaction_at) : null;
-      const parsed = recordFollowUpInput.safeParse({ ...f, lead_id: lead.id, interaction_at: at && !Number.isNaN(at.getTime()) ? at.toISOString() : "" });
+      setError(""); const at = f.interaction_at ? new Date(f.interaction_at) : null;
+      const parsed = recordFollowUpInput.safeParse({ ...f, converted_amount: f.converted_amount ? Number(f.converted_amount) : "", lead_id: lead.id, interaction_at: at && !Number.isNaN(at.getTime()) ? at.toISOString() : "" });
       if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Complete the required details"); return; }
-      if (parsed.data.outcome === "IN_PROGRESS" && parsed.data.next_follow_up < todayISO()) { setError("The next follow-up date cannot be in the past."); return; }
-      try { await save({ data: parsed.data }); await refresh(); toast.success(progress ? "Follow-up recorded and next follow-up scheduled" : `Lead marked ${label(parsed.data.outcome)}`); onClose(); }
+      if (open && parsed.data.next_follow_up < todayISO()) { setError("The next follow-up date cannot be in the past."); return; }
+      try { await save({ data: parsed.data }); await refresh(); toast.success(open ? `Follow-up recorded · ${label(parsed.data.outcome)}` : `Lead marked ${label(parsed.data.outcome)}`); onClose(); }
       catch (e) { setError(message(e)); await refresh(); }
     }}>Save follow-up</Button>
   </DialogContent></Dialog>;

@@ -253,6 +253,41 @@
       "when": 1796794492899,
       "tag": "0035_wifs_one_partner_master_access",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796796523085,
+      "tag": "0036_wifs_one_lead_pipeline_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796796551957,
+      "tag": "0037_wifs_one_lead_business_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796796582581,
+      "tag": "0038_wifs_one_lead_creation_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796796599684,
+      "tag": "0039_wifs_one_company_manager_open_stages",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796796618109,
+      "tag": "0040_wifs_one_follow_up_pipeline_outcomes",
+      "breakpoints": true
     }
   ]
 }

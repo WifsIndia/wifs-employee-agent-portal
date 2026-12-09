@@ -7,6 +7,7 @@ const catalog: Catalog = {
   companies: [{ id: id(10), name: "Care Health", active: true, partner_type: "INSURER" }, { id: id(11), name: "LIC of India", active: true, partner_type: "INSURER" }, { id: id(12), name: "Old Insurer", active: false, partner_type: "INSURER" }],
   offers: [{ company_id: id(10), category_id: id(1) }, { company_id: id(11), category_id: id(2) }, { company_id: id(12), category_id: id(1) }],
   products: [{ id: id(20), name: "Care Supreme", active: true, category_id: id(1), company_id: id(10) }, { id: id(21), name: "Retired plan", active: false, category_id: id(1), company_id: id(10) }],
+  sources: [], lostReasons: [],
 };
 
 describe("partner catalog choices", () => {

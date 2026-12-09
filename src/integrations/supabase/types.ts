@@ -887,17 +887,72 @@ export type Database = {
           },
         ]
       }
+      lead_lost_reasons: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          label: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          label: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          label?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      lead_sources: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          label: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          label: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          label?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       leads: {
         Row: {
           assigned_at: string | null
           assigned_by: string | null
           category_id: string | null
+          converted_amount: number | null
+          converted_date: string | null
           created_at: string
           created_by: string | null
           customer_id: string
+          expected_amount: number | null
           id: string
           lead_code: string
           lead_source: string | null
+          lost_reason: string | null
+          lost_reason_note: string | null
           next_action: string | null
           next_follow_up: string | null
           notes: string | null
@@ -907,6 +962,7 @@ export type Database = {
           product_id: string | null
           product_interest: string
           referral_id: string | null
+          requirement: string | null
           status: string
           updated_at: string
         }
@@ -915,12 +971,17 @@ export type Database = {
           assigned_at?: string | null
           assigned_by?: string | null
           category_id?: string | null
+          converted_amount?: number | null
+          converted_date?: string | null
           created_at?: string
           created_by?: string | null
           customer_id: string
+          expected_amount?: number | null
           id?: string
           lead_code?: string
           lead_source?: string | null
+          lost_reason?: string | null
+          lost_reason_note?: string | null
           next_action?: string | null
           next_follow_up?: string | null
           notes?: string | null
@@ -930,6 +991,7 @@ export type Database = {
           product_id?: string | null
           product_interest: string
           referral_id?: string | null
+          requirement?: string | null
           status?: string
           updated_at?: string
         }
@@ -937,12 +999,17 @@ export type Database = {
           assigned_at?: string | null
           assigned_by?: string | null
           category_id?: string | null
+          converted_amount?: number | null
+          converted_date?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string
+          expected_amount?: number | null
           id?: string
           lead_code?: string
           lead_source?: string | null
+          lost_reason?: string | null
+          lost_reason_note?: string | null
           next_action?: string | null
           next_follow_up?: string | null
           notes?: string | null
@@ -952,6 +1019,7 @@ export type Database = {
           product_id?: string | null
           product_interest?: string
           referral_id?: string | null
+          requirement?: string | null
           status?: string
           updated_at?: string
         }
@@ -983,6 +1051,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "customers"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_lost_reason_fk"
+            columns: ["lost_reason"]
+            isOneToOne: false
+            referencedRelation: "lead_lost_reasons"
+            referencedColumns: ["code"]
           },
           {
             foreignKeyName: "leads_owner_id_fkey"
@@ -1018,6 +1093,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_source_fk"
+            columns: ["lead_source"]
+            isOneToOne: false
+            referencedRelation: "lead_sources"
+            referencedColumns: ["code"]
           },
         ]
       }

@@ -20,14 +20,16 @@ async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{
 }
 
 async function loadCatalog(db: SupabaseClient<Database>): Promise<Catalog> {
-  const [categories, companies, offers, products] = await Promise.all([
+  const [categories, companies, offers, products, sources, lostReasons] = await Promise.all([
     db.from("product_categories").select("id, code, name, active, sort_order").order("sort_order").order("name"),
     db.from("companies").select("id, name, active, partner_type").eq("kind", "partner").order("name"),
     db.from("partner_company_categories").select("company_id, category_id"),
     db.from("products").select("id, name, active, category_id, company_id").order("name"),
+    db.from("lead_sources").select("code, label, active, sort_order").order("sort_order").order("label"),
+    db.from("lead_lost_reasons").select("code, label, active, sort_order").order("sort_order").order("label"),
   ]);
-  for (const r of [categories, companies, offers, products]) if (r.error) throw new Error(r.error.message);
-  return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [] };
+  for (const r of [categories, companies, offers, products, sources, lostReasons]) if (r.error) throw new Error(r.error.message);
+  return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [], sources: sources.data ?? [], lostReasons: lostReasons.data ?? [] };
 }
 type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
@@ -39,7 +41,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   if (cv.error) throw cv.error;
   if (lv.error) throw lv.error;
   const allowed = !!cv.data || !!lv.data;
-  const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [] };
+  const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [], sources: [], lostReasons: [] };
   const empty = { allowed: false, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, userId: context.userId };
   if (!allowed) return empty;
   const cm = await db.rpc("wifs_is_cm", { _u: context.userId });
@@ -87,6 +89,11 @@ function saveError(message: string) {
   if (message.includes("NOTHING_CHANGED")) return "Choose a different follow-up date or next action.";
   if (message.includes("INVALID_FOLLOW_UP")) return "Check the interaction type, outcome and notes, then try again.";
   if (message.includes("CM_OUTCOME_NOT_ALLOWED")) return "Company Managers can record follow-ups but cannot mark a lead Converted or Lost.";
+  if (message.includes("STAGE_FOLLOW_UP_REQUIRED") || message.includes("NEW_LEAD_STAGE_REQUIRED")) return "Change the lead stage through Record follow-up.";
+  if (message.includes("CONVERSION_DETAILS_REQUIRED")) return "Choose a partner company and enter a converted amount and date.";
+  if (message.includes("LOST_REASON_REQUIRED")) return "Choose a lost reason.";
+  if (message.includes("INVALID_LEAD_SOURCE")) return "Choose an active lead source.";
+  if (message.includes("INVALID_LOST_REASON")) return "Choose an active lost reason.";
   if (message.includes("INVALID_PRODUCT_CHOICE")) return "Choose a company that offers this category, and a product of that company.";
   if (message.includes("INACTIVE_CHOICE")) return "The chosen category, company or product is no longer active.";
   if (message.includes("CATEGORY_REQUIRED")) return "Choose a category.";
@@ -112,7 +119,7 @@ export const editLead = createServerFn({ method: "POST" }).middleware([requireSu
     const [current, today] = await Promise.all([context.supabase.from("leads").select("next_follow_up").eq("id", id).maybeSingle(), context.supabase.rpc("wifs_business_today")]);
     if (current.data && current.data.next_follow_up !== fields.next_follow_up && today.data && fields.next_follow_up < today.data) throw new Error(saveError("PAST_FOLLOW_UP"));
   }
-  const r = await context.supabase.from("leads").update({ ...fields, partner_company_id: fields.partner_company_id || null, product_id: fields.product_id || null, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
+  const r = await context.supabase.from("leads").update({ ...fields, partner_company_id: fields.partner_company_id || null, product_id: fields.product_id || null, referral_id: fields.referral_id || null, lead_source: fields.lead_source || null, expected_amount: fields.expected_amount === "" ? null : fields.expected_amount, requirement: fields.requirement || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;
 });

@@ -5,14 +5,16 @@ export type Customer = Database["public"]["Tables"]["customers"]["Row"];
 export type Lead = Database["public"]["Tables"]["leads"]["Row"];
 export type Activity = Database["public"]["Tables"]["lead_activities"]["Row"];
 export type LeadHistory = Database["public"]["Tables"]["lead_history"]["Row"];
-export const CM_OUTCOMES = ["IN_PROGRESS"] as const;
 export const PARTNER_TYPES = ["INSURER", "MUTUAL_FUND_HOUSE", "BANK", "NBFC"] as const;
 export const CODE_STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
+export type ManagedOption = { code: string; label: string; active: boolean; sort_order: number };
 export type Catalog = {
   categories: { id: string; code: string; name: string; active: boolean; sort_order: number }[];
   companies: { id: string; name: string; active: boolean; partner_type: string | null }[];
   offers: { company_id: string; category_id: string }[];
   products: { id: string; name: string; active: boolean; category_id: string; company_id: string }[];
+  sources: ManagedOption[];
+  lostReasons: ManagedOption[];
 };
 /** Partner companies offering a category (active only, plus the current value when editing). */
 export const companiesFor = (c: Catalog, categoryId: string, keep = "") =>
@@ -23,12 +25,21 @@ export const leadProductLabel = (c: Catalog, l: { category_id: string | null; pa
   [c.categories.find((x) => x.id === l.category_id)?.name ?? label(l.product_interest),
    l.partner_company_id ? c.companies.find((x) => x.id === l.partner_company_id)?.name ?? "Company unavailable" : "Company not decided",
    l.product_id ? c.products.find((x) => x.id === l.product_id)?.name ?? "Product unavailable" : "Product not decided"].join(" · ");
-export const STATUSES = ["NEW", "IN_PROGRESS", "CONVERTED", "LOST"] as const;
+export const STATUSES = ["NEW", "CONTACTED", "REQUIREMENT_IDENTIFIED", "QUOTATION_SHARED", "FOLLOW_UP", "NEGOTIATION", "CONVERTED", "LOST"] as const;
+export const OPEN_STATUSES = ["NEW", "CONTACTED", "REQUIREMENT_IDENTIFIED", "QUOTATION_SHARED", "FOLLOW_UP", "NEGOTIATION"] as const;
+export const CM_OUTCOMES = OPEN_STATUSES;
 // New follow-ups use these types; NOTE remains only for interactions saved before WhatsApp/Other existed.
 export const INTERACTIONS = ["CALL", "MEETING", "WHATSAPP", "EMAIL", "OTHER"] as const;
 export const ALL_INTERACTIONS = [...INTERACTIONS, "NOTE"] as const;
-export const OUTCOMES = ["IN_PROGRESS", "CONVERTED", "LOST"] as const;
-export const OUTCOME_LABELS: Record<typeof OUTCOMES[number], string> = { IN_PROGRESS: "Still in progress", CONVERTED: "Successfully converted", LOST: "Lost" };
+export const OUTCOMES = STATUSES;
+export const OUTCOME_LABELS: Record<string, string> = {
+  NEW: "New", CONTACTED: "Contacted", REQUIREMENT_IDENTIFIED: "Requirement Identified",
+  QUOTATION_SHARED: "Quotation Shared", FOLLOW_UP: "Follow-up", NEGOTIATION: "Negotiation",
+  CONVERTED: "Converted", LOST: "Lost", IN_PROGRESS: "Follow-up",
+};
+export const sourceLabel = (catalog: Catalog, code: string | null) => code ? catalog.sources.find((s) => s.code === code)?.label ?? label(code) : "—";
+export const lostReasonLabel = (catalog: Catalog, code: string | null) => code ? catalog.lostReasons.find((r) => r.code === code)?.label ?? label(code) : "—";
+export const rupees = (value: number | string | null) => value === null || value === "" ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value));
 export const interactionLabel = (value: string) => value === "WHATSAPP" ? "WhatsApp" : label(value);
 export const label = (value: string) => value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 // Match exact digits only: country prefixes and different numbers are not conflated.
@@ -78,26 +89,40 @@ export const leadFields = z.object({
   category_id: z.string().uuid("Choose a category"),
   partner_company_id: z.union([z.literal(""), z.string().uuid()]).default(""),
   product_id: z.union([z.literal(""), z.string().uuid()]).default(""),
-  status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
+  status: z.literal("NEW").default("NEW"), owner_id: z.string().uuid(),
   referral_id: z.union([z.literal(""), z.string().uuid()]).default(""),
-  lead_source: z.string().trim().max(200).default(""), next_follow_up: followUpInput.default(""),
+  lead_source: z.string().trim().max(100).default(""), next_follow_up: followUpInput.default(""),
   next_action: z.string().trim().max(500).default(""),
+  expected_amount: z.union([z.literal(""), z.number().nonnegative().max(999999999999.99)]).default(""),
+  requirement: z.string().trim().max(1000).default(""),
   notes: z.string().trim().max(5000).default(""),
   assignee_ids: z.array(z.string().uuid()).max(50).default([]),
 });
 export const leadInput = leadFields.extend({ customer_id: z.string().uuid().optional(), customer: customerInput.omit({ id: true }).optional() })
   .refine((s) => !!s.customer_id !== !!s.customer, "Choose one existing customer or enter one new customer");
-export const leadEditInput = leadFields.omit({ owner_id: true, assignee_ids: true }).extend({ id: z.string().uuid() });
+export const leadEditInput = leadFields.omit({ owner_id: true, assignee_ids: true, status: true }).extend({ id: z.string().uuid() });
 export const recordFollowUpInput = z.object({
   lead_id: z.string().uuid(), interaction_type: z.enum(INTERACTIONS), outcome: z.enum(OUTCOMES),
   interaction_at: z.string().datetime({ offset: true }).refine((s) => Date.parse(s) <= Date.now() + 5 * 60000, "Interaction date and time cannot be in the future"),
   summary: z.string().trim().min(1, "Enter the interaction notes").max(5000),
   next_action: z.string().trim().max(500).default(""), next_follow_up: followUpInput.default(""),
   closing_notes: z.string().trim().max(5000).default(""),
+  partner_company_id: z.union([z.literal(""), z.string().uuid()]).default(""),
+  converted_amount: z.union([z.literal(""), z.number().positive().max(999999999999.99)]).default(""),
+  converted_date: followUpInput.default(""),
+  lost_reason: z.string().trim().max(100).default(""),
+  lost_reason_note: z.string().trim().max(5000).default(""),
 }).superRefine((v, ctx) => {
-  if (v.outcome !== "IN_PROGRESS") return;
-  if (!v.next_action) ctx.addIssue({ code: "custom", path: ["next_action"], message: "Enter the next action" });
-  if (!v.next_follow_up) ctx.addIssue({ code: "custom", path: ["next_follow_up"], message: "Choose the next follow-up date" });
+  if (!isClosed({ status: v.outcome } as Lead)) {
+    if (!v.next_action) ctx.addIssue({ code: "custom", path: ["next_action"], message: "Enter the next action" });
+    if (!v.next_follow_up) ctx.addIssue({ code: "custom", path: ["next_follow_up"], message: "Choose the next follow-up date" });
+  }
+  if (v.outcome === "CONVERTED") {
+    if (!v.partner_company_id) ctx.addIssue({ code: "custom", path: ["partner_company_id"], message: "Choose the partner company" });
+    if (v.converted_amount === "") ctx.addIssue({ code: "custom", path: ["converted_amount"], message: "Enter the converted amount" });
+    if (!v.converted_date) ctx.addIssue({ code: "custom", path: ["converted_date"], message: "Choose the converted date" });
+  }
+  if (v.outcome === "LOST" && !v.lost_reason) ctx.addIssue({ code: "custom", path: ["lost_reason"], message: "Choose a lost reason" });
 });
 export const rescheduleInput = z.object({
   lead_id: z.string().uuid(), next_follow_up: followUpInput.refine(Boolean, "Choose the new follow-up date"),

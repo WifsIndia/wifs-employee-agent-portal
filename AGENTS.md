@@ -38,6 +38,6 @@
 - Offline meetings store `meeting_location` with empty `meeting_link` (checked in `validate_meeting`) — old rows stay online.
 - Meeting conflicts: `meeting_busy_users` + per-user advisory locks; responses only via `respond_meeting`; notice keys use `schedule_version` — one rule, no duplicates.
 - `companies.kind` splits internal firms from partners; only partners feed leads, partner codes and Company Manager links; `user_companies` staff scoping unchanged.
-- Lead product = `category_id` + optional partner company/product (validated by `leads_product_sync`); `product_interest` is retired, auto-filled.
+- Leads use product/source/lost-reason masters; stages change only in follow-up RPCs; `product_interest` is retired.
 - ADO scope comes only from active `partner_codes.ado_id`; reporting lines don't grant ADO/Agent lead visibility. Codes change only via `wifs_save_partner_code`/`wifs_end_partner_code`.
 - Company Managers: links in `company_manager_companies` (never `user_companies`), checked by `wifs_is_cm`; customers only via `wifs_cm_customers`, follow-ups via `wifs_cm_record_follow_up`.

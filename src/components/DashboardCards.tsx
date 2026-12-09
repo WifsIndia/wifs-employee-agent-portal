@@ -116,7 +116,7 @@ export function DashboardCards() {
       load: async () => {
         const activeQ = () => supabase.from("leads").select("id", { count: "exact", head: true }).not("status", "in", "(CONVERTED,LOST)");
         const [rows, active, overdue, dueToday, mine] = await Promise.all([
-          supabase.from("leads").select("id, lead_code, product_interest, status, next_follow_up").not("status", "in", "(CONVERTED,LOST)").lte("next_follow_up", today).order("next_follow_up", { ascending: true }).limit(6).then(must) as Promise<{ id: string; lead_code: string; product_interest: string; status: string; next_follow_up: string | null }[]>,
+          supabase.from("leads").select("id, lead_code, product_interest, category_id, partner_company_id, product_id, status, next_follow_up").not("status", "in", "(CONVERTED,LOST)").lte("next_follow_up", today).order("next_follow_up", { ascending: true }).limit(6).then(must) as Promise<{ id: string; lead_code: string; product_interest: string; category_id: string | null; partner_company_id: string | null; product_id: string | null; status: string; next_follow_up: string | null }[]>,
           count(activeQ()),
           count(activeQ().lt("next_follow_up", today)),
           count(activeQ().eq("next_follow_up", today)),
@@ -126,10 +126,20 @@ export function DashboardCards() {
             return count(ids.length ? activeQ().or(`owner_id.eq.${uid},id.in.(${ids.join(",")})`) : activeQ().eq("owner_id", uid));
           }),
         ]);
+        const [categories, companies, products] = await Promise.all([
+          supabase.from("product_categories").select("id, name").then(must) as Promise<{ id: string; name: string }[]>,
+          supabase.from("companies").select("id, name").eq("kind", "partner").then(must) as Promise<{ id: string; name: string }[]>,
+          supabase.from("products").select("id, name").then(must) as Promise<{ id: string; name: string }[]>,
+        ]);
         return {
           value: active, hint: overdue ? `${overdue} overdue follow-ups` : `${dueToday} due today`,
           stats: [{ label: "Active", value: active }, { label: "Overdue", value: overdue }, { label: "Due today", value: dueToday }, { label: "Assigned to me", value: mine }],
-          rows: rows.map((x) => ({ id: x.id, title: `${x.lead_code} · ${x.product_interest}`, sub: x.next_follow_up ? `Follow-up ${formatDate(x.next_follow_up)}` : undefined, status: x.status })),
+          rows: rows.map((x) => {
+            const category = categories.find((c) => c.id === x.category_id)?.name ?? x.product_interest.replaceAll("_", " ").toLowerCase();
+            const company = companies.find((c) => c.id === x.partner_company_id)?.name ?? "Company not decided";
+            const product = products.find((p) => p.id === x.product_id)?.name;
+            return { id: x.id, title: `${x.lead_code} · ${category} · ${company}${product ? ` · ${product}` : ""}`, sub: x.next_follow_up ? `Follow-up ${formatDate(x.next_follow_up)}` : undefined, status: x.status };
+          }),
         };
       },
     });
