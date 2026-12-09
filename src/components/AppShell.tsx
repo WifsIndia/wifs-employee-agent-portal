@@ -23,6 +23,7 @@ import {
   Link2,
   MonitorPlay,
   CalendarRange,
+  Building2,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,6 +54,7 @@ const I = {
   notif: { to: "/notifications", label: "Notifications", icon: Bell },
   settings: { to: "/admin/settings/office-location", label: "Office Location", icon: MapPin },
   org: { to: "/super-admin/settings", label: "Settings", icon: Settings },
+  partners: { to: "/partners", label: "Partners & Products", icon: Building2 },
   payroll: { to: "/payroll", label: "Payroll", icon: Wallet },
   docs: { to: "/documents", label: "Documents", icon: FileText },
   links: { to: "/useful-links", label: "Useful Links", icon: Link2 },
@@ -81,6 +83,7 @@ const NAV: NavEntry[] = [
   { item: I.notif, module: "notifications" },
   { item: I.payroll, module: "payroll" },
   { item: I.settings, module: "locations", roles: ["super_admin", "admin"] },
+  { item: I.partners, module: null, roles: ["super_admin", "admin"] },
   { item: I.docs, module: "documents" },
   { item: I.links, module: "useful_links" },
   { item: I.tutorials, module: "tutorials" },

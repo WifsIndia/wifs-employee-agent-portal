@@ -40,18 +40,18 @@ export function FollowUpPanel({ lead, data }: { lead: Lead; data: BusinessData }
     {canAct || canReschedule || canAssign ? <div className="flex flex-wrap gap-2">
       {canAct && <Button onClick={() => setDialog({ kind: "record", outcome: "IN_PROGRESS" })}><PhoneCall />Record follow-up</Button>}
       {canReschedule && <Button variant="outline" onClick={() => setDialog({ kind: "reschedule" })}><CalendarClock />{lead.next_follow_up ? "Reschedule follow-up" : "Schedule follow-up"}</Button>}
-      {canAct && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "CONVERTED" })}><CheckCircle2 />Mark as converted</Button>}
-      {canAct && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "LOST" })}><XCircle />Mark as lost</Button>}
+      {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "CONVERTED" })}><CheckCircle2 />Mark as converted</Button>}
+      {canAct && !data.companyManager && <Button variant="outline" onClick={() => setDialog({ kind: "record", outcome: "LOST" })}><XCircle />Mark as lost</Button>}
       {canAssign && <Button variant="outline" onClick={() => setDialog({ kind: "assign" })}><UserRoundCog />Reassign lead</Button>}
     </div> : <p className="text-sm text-muted-foreground">You can view this lead and its history, but your role cannot update follow-ups. Ask your manager or administrator.</p>}
     {canReschedule && !canAct && <p className="text-xs text-muted-foreground">Recording interactions needs Business Activity Create and Edit permission.</p>}
-    {dialog?.kind === "record" && <FollowUpDialog lead={lead} outcome={dialog.outcome} onClose={() => setDialog(null)} />}
+    {dialog?.kind === "record" && <FollowUpDialog lead={lead} outcome={dialog.outcome} closeAllowed={!data.companyManager} onClose={() => setDialog(null)} />}
     {dialog?.kind === "reschedule" && <RescheduleDialog lead={lead} onClose={() => setDialog(null)} />}
     {dialog?.kind === "assign" && <ReassignDialog lead={lead} data={data} onClose={() => setDialog(null)} />}
   </section>;
 }
 
-export function FollowUpDialog({ lead, outcome: initial, onClose }: { lead: Lead; outcome: Outcome; onClose: () => void }) {
+export function FollowUpDialog({ lead, outcome: initial, onClose, closeAllowed = true }: { lead: Lead; outcome: Outcome; onClose: () => void; closeAllowed?: boolean }) {
   const [f, setF] = useState({ interaction_type: "CALL" as typeof INTERACTIONS[number], interaction_at: localNow(), outcome: initial, summary: "", next_action: "", next_follow_up: "", closing_notes: "" });
   const [error, setError] = useState(""); const save = useServerFn(recordFollowUp); const refresh = useRefresh();
   const progress = f.outcome === "IN_PROGRESS";
@@ -60,7 +60,7 @@ export function FollowUpDialog({ lead, outcome: initial, onClose }: { lead: Lead
       <Field title="Interaction type *">{(id) => <select id={id} className={selectClass} value={f.interaction_type} onChange={(e) => setF({ ...f, interaction_type: e.target.value as typeof f.interaction_type })}>{INTERACTIONS.map((v) => <option key={v} value={v}>{interactionLabel(v)}</option>)}</select>}</Field>
       <Field title="Interaction date and time *">{(id) => <Input id={id} type="datetime-local" max={localNow()} value={f.interaction_at} onChange={(e) => setF({ ...f, interaction_at: e.target.value })} />}</Field>
     </div>
-    <fieldset className="space-y-2"><legend className="text-sm font-medium">Interaction outcome *</legend><div className="grid gap-2 sm:grid-cols-3">{OUTCOMES.map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${f.outcome === o ? "border-primary bg-primary/5 font-semibold" : "border-input"}`}><input type="radio" name="outcome" value={o} checked={f.outcome === o} onChange={() => setF({ ...f, outcome: o })} />{OUTCOME_LABELS[o]}</label>)}</div></fieldset>
+    <fieldset className="space-y-2"><legend className="text-sm font-medium">Interaction outcome *</legend><div className="grid gap-2 sm:grid-cols-3">{OUTCOMES.filter((o) => closeAllowed || o === "IN_PROGRESS").map((o) => <label key={o} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${f.outcome === o ? "border-primary bg-primary/5 font-semibold" : "border-input"}`}><input type="radio" name="outcome" value={o} checked={f.outcome === o} onChange={() => setF({ ...f, outcome: o })} />{OUTCOME_LABELS[o]}</label>)}</div></fieldset>
     <Field title="Interaction notes *">{(id) => <Textarea id={id} value={f.summary} maxLength={5000} placeholder="What was discussed with the customer?" onChange={(e) => setF({ ...f, summary: e.target.value })} />}</Field>
     {progress ? <div className="grid gap-3 sm:grid-cols-2">
       <Field title="Next action *">{(id) => <Input id={id} value={f.next_action} maxLength={500} placeholder="e.g. Share policy brochure" onChange={(e) => setF({ ...f, next_action: e.target.value })} />}</Field>

@@ -3,9 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { AppRole } from "@/lib/auth";
 
 /** Fixed hierarchy used by every user picker. */
-export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee"];
+export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
 export const ROLE_NAMES: Record<AppRole, string> = {
-  super_admin: "Super Admin", admin: "Admin", hr: "HR", manager: "Manager", ado: "ADO", agent: "Agent", employee: "Employee",
+  super_admin: "Super Admin", admin: "Admin", hr: "HR", manager: "Manager", ado: "ADO", agent: "Agent", employee: "Employee", company_manager: "Company Manager",
 };
 
 /** Each user's actual assigned role (highest when several), keyed by user id. */

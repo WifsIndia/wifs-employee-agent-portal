@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/employees")({
   ),
 });
 
-const ROLES: AppRole[] = ["employee", "agent", "ado", "manager", "hr", "admin"];
+const ROLES: AppRole[] = ["employee", "agent", "ado", "manager", "hr", "admin", "company_manager"];
 const NONE = "__none";
 
 type Row = {
@@ -181,7 +181,7 @@ function CreateDialog({ isAdmin, onClose, onSaved }: { isAdmin: boolean; onClose
           <div>
             <Label>Role</Label>
             <SearchSelect aria-label="Role" value={f.role} onChange={(v) => v && setF({ ...f, role: v as AppRole })}
-              options={ROLES.filter((r) => isAdmin || r !== "admin").map((r) => ({ value: r, label: ROLE_LABELS[r] }))} />
+              options={ROLES.filter((r) => isAdmin || (r !== "admin" && r !== "company_manager")).map((r) => ({ value: r, label: ROLE_LABELS[r] }))} />
           </div>
           <p className="text-xs text-muted-foreground">Next you'll set reporting managers, company access, office locations and employment type. Share the temporary password with the user; they can change it from My Profile.</p>
           <Button onClick={submit} disabled={saving}>Create account</Button>

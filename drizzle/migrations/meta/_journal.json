@@ -239,6 +239,20 @@
       "when": 1796668025885,
       "tag": "0033_meeting_availability_slots",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796794313580,
+      "tag": "0034_add_company_manager_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796794492899,
+      "tag": "0035_wifs_one_partner_master_access",
+      "breakpoints": true
     }
   ]
 }

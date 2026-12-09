@@ -191,7 +191,9 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          kind: string
           name: string
+          partner_type: string | null
         }
         ComputedFields: never
         Insert: {
@@ -200,7 +202,9 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          kind?: string
           name: string
+          partner_type?: string | null
         }
         Update: {
           active?: boolean
@@ -208,9 +212,55 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          kind?: string
           name?: string
+          partner_type?: string | null
         }
         Relationships: []
+      }
+      company_manager_companies: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_manager_companies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_manager_companies_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_manager_companies_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customers: {
         Row: {
@@ -841,6 +891,7 @@ export type Database = {
         Row: {
           assigned_at: string | null
           assigned_by: string | null
+          category_id: string | null
           created_at: string
           created_by: string | null
           customer_id: string
@@ -851,7 +902,9 @@ export type Database = {
           next_follow_up: string | null
           notes: string | null
           owner_id: string
+          partner_company_id: string | null
           previous_owner_id: string | null
+          product_id: string | null
           product_interest: string
           referral_id: string | null
           status: string
@@ -861,6 +914,7 @@ export type Database = {
         Insert: {
           assigned_at?: string | null
           assigned_by?: string | null
+          category_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id: string
@@ -871,7 +925,9 @@ export type Database = {
           next_follow_up?: string | null
           notes?: string | null
           owner_id: string
+          partner_company_id?: string | null
           previous_owner_id?: string | null
+          product_id?: string | null
           product_interest: string
           referral_id?: string | null
           status?: string
@@ -880,6 +936,7 @@ export type Database = {
         Update: {
           assigned_at?: string | null
           assigned_by?: string | null
+          category_id?: string | null
           created_at?: string
           created_by?: string | null
           customer_id?: string
@@ -890,7 +947,9 @@ export type Database = {
           next_follow_up?: string | null
           notes?: string | null
           owner_id?: string
+          partner_company_id?: string | null
           previous_owner_id?: string | null
+          product_id?: string | null
           product_interest?: string
           referral_id?: string | null
           status?: string
@@ -902,6 +961,13 @@ export type Database = {
             columns: ["assigned_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
             referencedColumns: ["id"]
           },
           {
@@ -926,10 +992,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "leads_partner_company_id_fkey"
+            columns: ["partner_company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "leads_previous_owner_id_fkey"
             columns: ["previous_owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
             referencedColumns: ["id"]
           },
           {
@@ -1448,6 +1528,112 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_codes: {
+        Row: {
+          ado_id: string | null
+          agent_code: string
+          company_id: string
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          id: string
+          start_date: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ado_id?: string | null
+          agent_code: string
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          start_date?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ado_id?: string | null
+          agent_code?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          start_date?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_codes_ado_id_fkey"
+            columns: ["ado_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_codes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_company_categories: {
+        Row: {
+          category_id: string
+          company_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          company_id: string
+          created_at?: string
+        }
+        Update: {
+          category_id?: string
+          company_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_company_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_company_categories_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payroll_records: {
         Row: {
           breakdown: NonNullable<Json>
@@ -1512,6 +1698,80 @@ export type Database = {
             columns: ["generated_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_categories: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      products: {
+        Row: {
+          active: boolean
+          category_id: string
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          category_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "product_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
             referencedColumns: ["id"]
           },
         ]
@@ -2471,12 +2731,29 @@ export type Database = {
         Args: { _actor: string; _ref: string }
         Returns: boolean
       }
+      wifs_cm_company: {
+        Args: { _company: string; _u: string }
+        Returns: boolean
+      }
+      wifs_cm_customers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          customer_code: string
+          full_name: string
+          id: string
+          primary_mobile: string
+        }[]
+      }
+      wifs_cm_record_follow_up: { Args: { _payload: Json }; Returns: string }
       wifs_create_lead: { Args: { _payload: Json }; Returns: string }
       wifs_customer_visible: {
         Args: { _customer: string; _viewer: string }
         Returns: boolean
       }
+      wifs_end_partner_code: { Args: { _id: string }; Returns: undefined }
       wifs_import_customers: { Args: { _rows: Json }; Returns: Json }
+      wifs_is_cm: { Args: { _u: string }; Returns: boolean }
       wifs_lead_visible: {
         Args: { _lead: string; _viewer: string }
         Returns: boolean
@@ -2484,6 +2761,22 @@ export type Database = {
       wifs_mobile_duplicate_state: {
         Args: { _alternate: string; _exclude: string; _mobile: string }
         Returns: string
+      }
+      wifs_partner_people: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          ado_id: string
+          ado_name: string
+          agent_code: string
+          code_id: string
+          company_id: string
+          company_name: string
+          end_date: string
+          full_name: string
+          start_date: string
+          status: string
+          user_id: string
+        }[]
       }
       wifs_reassign_lead: {
         Args: { _lead: string; _owner: string; _reason?: string }
@@ -2500,10 +2793,12 @@ export type Database = {
         Returns: string
       }
       wifs_save_customer: { Args: { _payload: Json }; Returns: string }
+      wifs_save_partner_code: { Args: { _payload: Json }; Returns: Json }
       wifs_set_lead_assignees: {
         Args: { _lead: string; _users: string[] }
         Returns: Json
       }
+      wifs_uses_hierarchy: { Args: { _u: string }; Returns: boolean }
       working_day_count: {
         Args: { _end: string; _location?: string; _start: string }
         Returns: number
@@ -2518,6 +2813,7 @@ export type Database = {
         | "super_admin"
         | "ado"
         | "agent"
+        | "company_manager"
       attendance_status: "checked_in" | "checked_out"
       employee_status: "active" | "inactive"
       leave_status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"
@@ -2670,6 +2966,7 @@ export const Constants = {
         "super_admin",
         "ado",
         "agent",
+        "company_manager",
       ],
       attendance_status: ["checked_in", "checked_out"],
       employee_status: ["active", "inactive"],

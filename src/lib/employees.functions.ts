@@ -7,7 +7,7 @@ const schema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters.").max(72),
   full_name: z.string().trim().min(1).max(120),
   username: z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/, "Username must be 3–30 letters, numbers, dots, dashes or underscores."),
-  role: z.enum(["admin", "hr", "manager", "employee", "ado", "agent"]),
+  role: z.enum(["admin", "hr", "manager", "employee", "ado", "agent", "company_manager"]),
 });
 
 export const createEmployee = createServerFn({ method: "POST" })
@@ -17,7 +17,7 @@ export const createEmployee = createServerFn({ method: "POST" })
     const { data: isHr } = await context.supabase.rpc("is_hr_or_admin", { _user_id: context.userId });
     if (!isHr) throw new Error("Only HR or Admin can create employees.");
     const { data: isAdmin } = await context.supabase.rpc("is_admin", { _user_id: context.userId });
-    if (data.role === "admin" && !isAdmin) throw new Error("Only Admin can create another admin.");
+    if ((data.role === "admin" || data.role === "company_manager") && !isAdmin) throw new Error("Only Admin can create admins or Company Managers.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: taken } = await supabaseAdmin.from("profiles").select("id").eq("username", data.username).maybeSingle();

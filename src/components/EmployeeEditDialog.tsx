@@ -12,9 +12,10 @@ import { MultiSearchSelect, SearchSelect } from "@/components/ui/search-select";
 import { EMPLOYMENT_TYPES, MIN_PASSWORD, ROLE_LABELS } from "@/lib/employment";
 import { useServerFn } from "@tanstack/react-start";
 import { updateCredentials } from "@/lib/employees.functions";
+import { CompanyManagerLinks, PartnerCodesEditor } from "@/components/partners/UserPartnerLinks";
 
-export const ASSIGNABLE_ROLES: AppRole[] = ["employee", "agent", "ado", "manager", "hr", "admin"];
-export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee"];
+export const ASSIGNABLE_ROLES: AppRole[] = ["employee", "agent", "ado", "manager", "hr", "admin", "company_manager"];
+export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
 
 export type EmpRow = {
   id: string; full_name: string; email: string; username?: string | null; phone: string | null; employee_code: string | null;
@@ -217,6 +218,8 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
             )}
             <p className="text-xs text-muted-foreground">Select all ticks the companies listed now; companies added later must be given separately.</p>
           </Field>
+          {isAdmin && (f.role === "agent" || f.role === "ado" || row.role === "agent" || row.role === "ado") && <PartnerCodesEditor userId={row.id} />}
+          {isAdmin && (f.role === "company_manager" || row.role === "company_manager") && <CompanyManagerLinks userId={row.id} />}
           <Field label="Leave policy">
             <SearchSelect aria-label="Leave policy" disabled={!canPolicy} noneLabel="None" value={f.leave_policy_id} onChange={(v) => setF({ ...f, leave_policy_id: v || null })}
               options={(d?.policies ?? []).filter((p) => p.active || p.id === f.leave_policy_id).map((p) => ({ value: p.id, label: p.name + (p.active ? "" : " (inactive)") }))} />

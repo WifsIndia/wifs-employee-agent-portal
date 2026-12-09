@@ -5,7 +5,24 @@ export type Customer = Database["public"]["Tables"]["customers"]["Row"];
 export type Lead = Database["public"]["Tables"]["leads"]["Row"];
 export type Activity = Database["public"]["Tables"]["lead_activities"]["Row"];
 export type LeadHistory = Database["public"]["Tables"]["lead_history"]["Row"];
-export const PRODUCTS = ["LIFE_INSURANCE", "HEALTH_INSURANCE", "MUTUAL_FUNDS"] as const;
+export const CM_OUTCOMES = ["IN_PROGRESS"] as const;
+export const PARTNER_TYPES = ["INSURER", "MUTUAL_FUND_HOUSE", "BANK", "NBFC"] as const;
+export const CODE_STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
+export type Catalog = {
+  categories: { id: string; code: string; name: string; active: boolean; sort_order: number }[];
+  companies: { id: string; name: string; active: boolean; partner_type: string | null }[];
+  offers: { company_id: string; category_id: string }[];
+  products: { id: string; name: string; active: boolean; category_id: string; company_id: string }[];
+};
+/** Partner companies offering a category (active only, plus the current value when editing). */
+export const companiesFor = (c: Catalog, categoryId: string, keep = "") =>
+  c.companies.filter((x) => x.id === keep || (x.active && c.offers.some((o) => o.company_id === x.id && o.category_id === categoryId)));
+export const productsFor = (c: Catalog, categoryId: string, companyId: string, keep = "") =>
+  c.products.filter((x) => x.id === keep || (x.active && x.category_id === categoryId && x.company_id === companyId));
+export const leadProductLabel = (c: Catalog, l: { category_id: string | null; partner_company_id: string | null; product_id: string | null; product_interest: string }) =>
+  [c.categories.find((x) => x.id === l.category_id)?.name ?? label(l.product_interest),
+   l.partner_company_id ? c.companies.find((x) => x.id === l.partner_company_id)?.name ?? "Company unavailable" : "Company not decided",
+   l.product_id ? c.products.find((x) => x.id === l.product_id)?.name ?? "Product unavailable" : "Product not decided"].join(" · ");
 export const STATUSES = ["NEW", "IN_PROGRESS", "CONVERTED", "LOST"] as const;
 // New follow-ups use these types; NOTE remains only for interactions saved before WhatsApp/Other existed.
 export const INTERACTIONS = ["CALL", "MEETING", "WHATSAPP", "EMAIL", "OTHER"] as const;
@@ -58,7 +75,10 @@ export const followUpInput = z.string().refine((s) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === s;
 }, "Enter a valid follow-up date");
 export const leadFields = z.object({
-  product_interest: z.enum(PRODUCTS), status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
+  category_id: z.string().uuid("Choose a category"),
+  partner_company_id: z.union([z.literal(""), z.string().uuid()]).default(""),
+  product_id: z.union([z.literal(""), z.string().uuid()]).default(""),
+  status: z.enum(STATUSES).default("NEW"), owner_id: z.string().uuid(),
   referral_id: z.union([z.literal(""), z.string().uuid()]).default(""),
   lead_source: z.string().trim().max(200).default(""), next_follow_up: followUpInput.default(""),
   next_action: z.string().trim().max(500).default(""),

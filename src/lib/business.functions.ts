@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
+import { type Catalog, type Customer, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
 // histories and duplicate warnings never silently stop at the first page.
@@ -17,6 +19,16 @@ async function allRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{
   }
 }
 
+async function loadCatalog(db: SupabaseClient<Database>): Promise<Catalog> {
+  const [categories, companies, offers, products] = await Promise.all([
+    db.from("product_categories").select("id, code, name, active, sort_order").order("sort_order").order("name"),
+    db.from("companies").select("id, name, active, partner_type").eq("kind", "partner").order("name"),
+    db.from("partner_company_categories").select("company_id, category_id"),
+    db.from("products").select("id, name, active, category_id, company_id").order("name"),
+  ]);
+  for (const r of [categories, companies, offers, products]) if (r.error) throw new Error(r.error.message);
+  return { categories: categories.data ?? [], companies: companies.data ?? [], offers: offers.data ?? [], products: products.data ?? [] };
+}
 type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
@@ -27,10 +39,18 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   if (cv.error) throw cv.error;
   if (lv.error) throw lv.error;
   const allowed = !!cv.data || !!lv.data;
-  const empty = { allowed: false, customers: [], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, userId: context.userId };
+  const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [] };
+  const empty = { allowed: false, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, userId: context.userId };
   if (!allowed) return empty;
-  const [customers, leads, assignees, activities, history, people, permissions, create, assign, customerCreate] = await Promise.all([
-    allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
+  const cm = await db.rpc("wifs_is_cm", { _u: context.userId });
+  if (cm.error) throw cm.error;
+  const companyManager = !!cm.data;
+  const [catalog, customers, leads, assignees, activities, history, people, permissions, create, assign, customerCreate] = await Promise.all([
+    loadCatalog(db),
+    // Company Managers get only name, mobile and city through a narrow function, never the full customer record.
+    companyManager
+      ? allRows((from, to) => db.rpc("wifs_cm_customers").order("full_name").order("id").range(from, to)).then((rows) => rows.map((c) => ({ ...c, alternate_mobile: null, email: null, primary_mobile_normalized: null, created_by: null, created_at: "", updated_at: "" }) as Customer))
+      : allRows((from, to) => db.from("customers").select("*").order("full_name").order("id").range(from, to)),
     allRows((from, to) => db.from("leads").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_assignees").select("lead_id, user_id").order("lead_id").order("user_id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
@@ -48,7 +68,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, customers, leads, assignees, activities, history, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, userId: context.userId };
+  return { allowed: true, companyManager, catalog, customers, leads, assignees, activities, history, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, userId: context.userId };
 });
 
 function saveError(message: string) {
@@ -66,6 +86,10 @@ function saveError(message: string) {
   if (message.includes("FUTURE_INTERACTION")) return "The interaction date and time cannot be in the future.";
   if (message.includes("NOTHING_CHANGED")) return "Choose a different follow-up date or next action.";
   if (message.includes("INVALID_FOLLOW_UP")) return "Check the interaction type, outcome and notes, then try again.";
+  if (message.includes("CM_OUTCOME_NOT_ALLOWED")) return "Company Managers can record follow-ups but cannot mark a lead Converted or Lost.";
+  if (message.includes("INVALID_PRODUCT_CHOICE")) return "Choose a company that offers this category, and a product of that company.";
+  if (message.includes("INACTIVE_CHOICE")) return "The chosen category, company or product is no longer active.";
+  if (message.includes("CATEGORY_REQUIRED")) return "Choose a category.";
   if (message.includes("NOT_ALLOWED")) return "Your role is not allowed to update this lead.";
   if (message.includes("23503") || message.includes("foreign key")) return "Remove linked interactions before deleting a lead, and linked leads before deleting a customer.";
   return "Could not save. Check your permissions and the entered details, then try again.";
@@ -88,7 +112,7 @@ export const editLead = createServerFn({ method: "POST" }).middleware([requireSu
     const [current, today] = await Promise.all([context.supabase.from("leads").select("next_follow_up").eq("id", id).maybeSingle(), context.supabase.rpc("wifs_business_today")]);
     if (current.data && current.data.next_follow_up !== fields.next_follow_up && today.data && fields.next_follow_up < today.data) throw new Error(saveError("PAST_FOLLOW_UP"));
   }
-  const r = await context.supabase.from("leads").update({ ...fields, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
+  const r = await context.supabase.from("leads").update({ ...fields, partner_company_id: fields.partner_company_id || null, product_id: fields.product_id || null, referral_id: fields.referral_id || null, next_follow_up: fields.next_follow_up || null, next_action: fields.next_action || null }).eq("id", id).select("id");
   if (r.error || !r.data?.length) throw new Error(saveError(r.error?.message ?? ""));
   return id;
 });

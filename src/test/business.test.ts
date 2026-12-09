@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { customerSummary, normalizeMobile, duplicateCustomers, customerMatches, leadInput, overdue, type Customer, type Lead, type Activity } from "@/lib/business";
 const customer: Customer = { id: '00000000-0000-4000-8000-000000000001', customer_code: 'CUS-TEST', full_name: 'Anita Rao', primary_mobile: '+91 98765-43210', primary_mobile_normalized: '919876543210', alternate_mobile: null, email: null, city: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' };
-const lead = (id: string, status: string, customer_id = customer.id): Lead => ({ id, customer_id, lead_code: id, status, product_interest: 'LIFE_INSURANCE', owner_id: customer.id, referral_id: null, lead_source: null, next_follow_up: '2026-01-02', next_action: null, assigned_by: null, assigned_at: null, previous_owner_id: null, notes: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' });
+const lead = (id: string, status: string, customer_id = customer.id): Lead => ({ id, customer_id, lead_code: id, status, product_interest: 'LIFE_INSURANCE', category_id: null, partner_company_id: null, product_id: null, owner_id: customer.id, referral_id: null, lead_source: null, next_follow_up: '2026-01-02', next_action: null, assigned_by: null, assigned_at: null, previous_owner_id: null, notes: null, created_by: null, created_at: '2026-01-01', updated_at: '2026-01-01' });
 const activity = (id: string, lead_id: string, created_at: string): Activity => ({ id, lead_id, created_at, interaction_type: 'CALL', summary: 'Called', created_by: null, interaction_at: created_at, outcome: null, next_action: null, next_follow_up: null, closing_notes: null });
 describe('Customer and lead rules', () => {
   it('counts only New and In Progress leads as active', () => {
@@ -24,7 +24,7 @@ describe('Customer and lead rules', () => {
     expect(customerMatches(customer,'98765 43210')).toBe(true); expect(customerMatches(customer,'missing')).toBe(false);
   });
   it('requires exactly one existing customer or inline new customer for lead creation', () => {
-    const base = { product_interest: 'LIFE_INSURANCE', owner_id: customer.id };
+    const base = { category_id: customer.id, owner_id: customer.id };
     expect(leadInput.safeParse(base).success).toBe(false);
     expect(leadInput.safeParse({ ...base, customer_id: customer.id }).success).toBe(true);
     expect(leadInput.safeParse({ ...base, customer: { full_name: 'Anita', primary_mobile: '9876543210' } }).success).toBe(true);
