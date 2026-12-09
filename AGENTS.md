@@ -37,7 +37,7 @@
 - User pickers use `byRole` / `orderUsers` (roles from `user_role_directory`) — one ordering rule.
 - Offline meetings store `meeting_location` with empty `meeting_link` (checked in `validate_meeting`) — old rows stay online.
 - Meeting conflicts: `meeting_busy_users` + per-user advisory locks; responses only via `respond_meeting`; notice keys use `schedule_version` — one rule, no duplicates.
-- `companies.kind` separates internal firms from partners; only `kind='partner'` rows appear in leads, partner codes and Company Manager links, while staff scoping (`user_companies`) is unchanged — one company list, no duplicate rows.
-- Lead product = `category_id` + optional `partner_company_id`/`product_id` (master tables, validated by `leads_product_sync`); `product_interest` is retired and auto-filled from the category code.
-- ADO scope comes only from active `partner_codes.ado_id` (per company, plus company-not-decided leads); reporting lines don't grant ADO/Agent lead visibility — one source of truth. Partner codes change only via `wifs_save_partner_code`/`wifs_end_partner_code` (history kept).
-- Company Managers: role `company_manager`, companies in `company_manager_companies` (never `user_companies`), checked via `wifs_is_cm`/`wifs_cm_company`; customers reach them only through `wifs_cm_customers` (name, mobile, city) and follow-ups through `wifs_cm_record_follow_up` (In progress only).
+- `companies.kind` splits internal firms from partners; only partners feed leads, partner codes and Company Manager links; `user_companies` staff scoping unchanged.
+- Lead product = `category_id` + optional partner company/product (validated by `leads_product_sync`); `product_interest` is retired, auto-filled.
+- ADO scope comes only from active `partner_codes.ado_id`; reporting lines don't grant ADO/Agent lead visibility. Codes change only via `wifs_save_partner_code`/`wifs_end_partner_code`.
+- Company Managers: links in `company_manager_companies` (never `user_companies`), checked by `wifs_is_cm`; customers only via `wifs_cm_customers`, follow-ups via `wifs_cm_record_follow_up`.
