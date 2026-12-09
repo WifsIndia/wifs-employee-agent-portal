@@ -302,6 +302,20 @@
       "when": 1796803154310,
       "tag": "0042_wifs_target_people",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796807035902,
+      "tag": "0043_customer_history_and_lead_write_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796807180155,
+      "tag": "0044_customer_history_read_only_grants",
+      "breakpoints": true
     }
   ]
 }

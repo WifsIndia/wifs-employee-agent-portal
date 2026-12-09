@@ -17,3 +17,9 @@
 - [x] Targets table, history, owner-at-conversion credit, access rules
 - [x] Live progress function (fixed search path, checks signed-in user), include-team option
 - [x] Targets page (My/Team, filters, progress bars, duplicate warning) and dashboard "My target" card
+
+# Roadmap – Customer and lead integrity fixes
+- [x] Enforce mobile duplicate checks for direct customer writes without removing the visible-match warning flow
+- [x] Add read-only customer change history for Admin, Super Admin and Managers
+- [x] Align lead edit controls with actual update access while retaining follow-ups
+- [x] Require a reassignment reason for every database owner change

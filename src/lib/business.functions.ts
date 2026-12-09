@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { type Catalog, type Customer, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
+import { type Catalog, type Customer, type CustomerHistory, assigneesInput, customerInput, leadInput, leadEditInput, recordFollowUpInput, rescheduleInput, reassignInput, ALL_INTERACTIONS } from "./business";
 
 // Data API responses are capped. Fetch every visible row so customer summaries,
 // histories and duplicate warnings never silently stop at the first page.
@@ -34,20 +34,22 @@ async function loadCatalog(db: SupabaseClient<Database>): Promise<Catalog> {
 type Access = { edit: boolean; delete: boolean; assign: boolean; followUp: boolean };
 export const getBusiness = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const db = context.supabase;
-  const [cv, lv] = await Promise.all([
+  const [cv, lv, admin, manager] = await Promise.all([
     db.rpc("has_permission", { _user: context.userId, _module: "customers", _action: "view" }),
     db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "view" }),
+    db.rpc("is_admin", { _user_id: context.userId }),
+    db.rpc("has_role", { _user_id: context.userId, _role: "manager" }),
   ]);
-  if (cv.error) throw cv.error;
-  if (lv.error) throw lv.error;
+  for (const result of [cv, lv, admin, manager]) if (result.error) throw result.error;
   const allowed = !!cv.data || !!lv.data;
+  const canViewCustomerHistory = !!admin.data || !!manager.data;
   const emptyCatalog: Catalog = { categories: [], companies: [], offers: [], products: [], sources: [], lostReasons: [] };
-  const empty = { allowed: false, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, userId: context.userId };
+  const empty = { allowed: false, companyManager: false, catalog: emptyCatalog, customers: [] as Customer[], leads: [], assignees: [] as { lead_id: string; user_id: string }[], activities: [], history: [], customerHistory: [] as CustomerHistory[], people: [], access: {} as Record<string, Access>, create: false, customerCreate: false, customersView: false, leadsView: false, assign: false, canViewCustomerHistory: false, userId: context.userId };
   if (!allowed) return empty;
   const cm = await db.rpc("wifs_is_cm", { _u: context.userId });
   if (cm.error) throw cm.error;
   const companyManager = !!cm.data;
-  const [catalog, customers, leads, assignees, activities, history, people, permissions, create, assign, customerCreate] = await Promise.all([
+  const [catalog, customers, leads, assignees, activities, history, customerHistory, people, permissions, create, assign, customerCreate] = await Promise.all([
     loadCatalog(db),
     // Company Managers get only name, mobile and city through a narrow function, never the full customer record.
     companyManager
@@ -57,6 +59,9 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
     allRows((from, to) => db.from("lead_assignees").select("lead_id, user_id").order("lead_id").order("user_id").range(from, to)),
     allRows((from, to) => db.from("lead_activities").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
     allRows((from, to) => db.from("lead_history").select("*").order("created_at", { ascending: false }).order("id").range(from, to)),
+    canViewCustomerHistory
+      ? allRows((from, to) => db.from("customer_history").select("*").order("changed_at", { ascending: false }).order("id").range(from, to))
+      : Promise.resolve([] as CustomerHistory[]),
     allRows((from, to) => db.rpc("wifs_business_people").order("id").range(from, to)),
     allRows((from, to) => db.rpc("wifs_business_access").order("record_kind").order("id").range(from, to)),
     db.rpc("has_permission", { _user: context.userId, _module: "leads", _action: "create" }),
@@ -70,7 +75,7 @@ export const getBusiness = createServerFn({ method: "POST" }).middleware([requir
   for (const row of permissions) {
     access[row.id] = { edit: row.can_edit, delete: row.can_delete, assign: row.can_assign, followUp: row.can_follow_up };
   }
-  return { allowed: true, companyManager, catalog, customers, leads, assignees, activities, history, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, userId: context.userId };
+  return { allowed: true, companyManager, catalog, customers, leads, assignees, activities, history, customerHistory, people, access, create: !!create.data, customerCreate: !!customerCreate.data, customersView: !!cv.data, leadsView: !!lv.data, assign: !!assign.data, canViewCustomerHistory, userId: context.userId };
 });
 
 function saveError(message: string) {
@@ -82,6 +87,7 @@ function saveError(message: string) {
   if (message.includes("ASSIGNEE_REQUIRED")) return "Assign the lead to at least one user.";
   if (message.includes("TOO_MANY_ASSIGNEES")) return "A lead can be assigned to at most 50 users.";
   if (message.includes("SAME_OWNER")) return "This employee already owns the lead.";
+  if (message.includes("REASSIGN_REASON_REQUIRED")) return "Enter a reason for reassignment. Use Reassign lead to transfer ownership.";
   if (message.includes("LEAD_CLOSED")) return "This lead is already converted or lost. Edit the lead status first if it must be reopened.";
   if (message.includes("NEXT_FOLLOW_UP_REQUIRED")) return "Enter the next action and next follow-up date.";
   if (message.includes("PAST_FOLLOW_UP")) return "The next follow-up date cannot be in the past.";

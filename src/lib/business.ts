@@ -5,6 +5,7 @@ export type Customer = Database["public"]["Tables"]["customers"]["Row"];
 export type Lead = Database["public"]["Tables"]["leads"]["Row"];
 export type Activity = Database["public"]["Tables"]["lead_activities"]["Row"];
 export type LeadHistory = Database["public"]["Tables"]["lead_history"]["Row"];
+export type CustomerHistory = Database["public"]["Tables"]["customer_history"]["Row"];
 export const PARTNER_TYPES = ["INSURER", "MUTUAL_FUND_HOUSE", "BANK", "NBFC"] as const;
 export const CODE_STATUSES = ["ACTIVE", "PENDING", "INACTIVE"] as const;
 export type ManagedOption = { code: string; label: string; active: boolean; sort_order: number };
@@ -129,4 +130,4 @@ export const rescheduleInput = z.object({
   next_action: z.string().trim().min(1, "Enter the next action").max(500), reason: z.string().trim().max(1000).default(""),
 });
 export const assigneesInput = z.object({ lead_id: z.string().uuid(), user_ids: z.array(z.string().uuid()).min(1, "Assign at least one user").max(50) });
-export const reassignInput = z.object({ lead_id: z.string().uuid(), owner_id: z.string().uuid(), reason: z.string().trim().max(1000).default("") });
+export const reassignInput = z.object({ lead_id: z.string().uuid(), owner_id: z.string().uuid(), reason: z.string().trim().min(1, "Enter a reason for reassignment").max(1000) });

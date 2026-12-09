@@ -262,6 +262,51 @@ export type Database = {
           },
         ]
       }
+      customer_history: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          changed_at: string
+          customer_code: string
+          customer_id: string
+          id: string
+          new_values: Json | null
+          old_values: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string | null
+          changed_at?: string
+          customer_code: string
+          customer_id: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          changed_at?: string
+          customer_code?: string
+          customer_id?: string
+          id?: string
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_history_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           alternate_mobile: string | null
@@ -2945,6 +2990,10 @@ export type Database = {
         }[]
       }
       wifs_business_today: { Args: Record<PropertyKey, never>; Returns: string }
+      wifs_can_edit_lead: {
+        Args: { _lead: string; _viewer: string }
+        Returns: boolean
+      }
       wifs_can_own_lead: {
         Args: { _actor: string; _owner: string }
         Returns: boolean
