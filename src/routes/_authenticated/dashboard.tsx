@@ -76,7 +76,7 @@ function Dashboard() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <p className="text-sm text-muted-foreground">{dateStr}</p>
-        <h1 className="font-display text-2xl font-bold tracking-tight">
+        <h1 data-page-heading className="font-display text-2xl font-bold tracking-tight">
           Welcome, {profile?.full_name?.split(" ")[0] || "there"}
         </h1>
       </div>

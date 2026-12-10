@@ -124,18 +124,19 @@ export function TargetsPage() {
 export function TargetBars({ t, p }: { t: Target; p?: TargetProgress }) {
   const conv = p?.conversions ?? 0, amt = p?.amount ?? 0;
   const cp = percent(conv, t.target_conversions), ap = percent(amt, t.target_amount === null ? null : Number(t.target_amount));
+  const progressTone = (value: number) => value >= 80 ? "bg-targets" : value >= 50 ? "bg-warning" : "bg-destructive";
   return (
     <div className="space-y-2">
       {cp !== null && (
         <div>
           <div className="flex justify-between gap-2 text-xs"><span>Conversions {conv} / {t.target_conversions}</span><span className="font-semibold">{cp}%</span></div>
-          <Progress value={Math.min(cp, 100)} aria-label="Conversions progress" />
+          <Progress value={Math.min(cp, 100)} indicatorClassName={progressTone(cp)} aria-label="Conversions progress" />
         </div>
       )}
       {ap !== null && (
         <div>
           <div className="flex justify-between gap-2 text-xs"><span className="min-w-0 truncate">Amount {rupees(amt)} / {rupees(t.target_amount)}</span><span className="shrink-0 font-semibold">{ap}%</span></div>
-          <Progress value={Math.min(ap, 100)} aria-label="Amount progress" />
+          <Progress value={Math.min(ap, 100)} indicatorClassName={progressTone(ap)} aria-label="Amount progress" />
         </div>
       )}
     </div>
@@ -147,13 +148,13 @@ function TargetCard({ t, p, person, companyName, categoryName, setBy, onEdit }: 
 }) {
   const left = daysLeft(t.end_date, todayISO());
   return (
-    <div className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div className="min-w-0 space-y-3 rounded-xl border border-targets/20 bg-targets/5 p-4 shadow-card">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <div className="min-w-0">
           <p className="truncate font-semibold">{person?.full_name ?? "Unknown"} {person?.role && <span className="text-xs font-normal text-muted-foreground">· {ROLE_LABEL[person.role] ?? person.role}</span>}</p>
           <p className="text-xs text-muted-foreground">{PERIOD_LABELS[t.period_type as Period]} · {t.start_date} to {t.end_date}</p>
         </div>
-        <Badge variant={t.status === "ACTIVE" ? "default" : "secondary"} className="shrink-0">{t.status === "ACTIVE" ? "Active" : "Closed"}</Badge>
+        <Badge variant="outline" className={`shrink-0 ${t.status === "ACTIVE" ? "border-success/30 bg-success/10 text-success" : "border-border bg-muted text-muted-foreground"}`}>{t.status === "ACTIVE" ? "Active" : "Closed"}</Badge>
       </div>
       <TargetBars t={t} p={p} />
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -279,7 +280,7 @@ function TargetDialog({ target, people, targets, companies, categories, onClose 
           </div>
         </div>
         {dup && f.status === "ACTIVE" && (
-          <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+          <p className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning/10 p-2 text-sm text-warning-foreground">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" /> This person already has an active target for the same period and scope. You can still save.
           </p>
         )}
@@ -301,7 +302,7 @@ export function MyTargetCard() {
   const mine = (q.data?.targets ?? []).filter((t) => t.employee_id === user?.id && t.status === "ACTIVE" && t.start_date <= today && t.end_date >= today);
   if (!mine.length) return null;
   return (
-    <div className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div className="min-w-0 space-y-3 rounded-xl border border-targets/20 bg-targets/5 p-4 shadow-card">
       <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><TargetIcon className="size-4" /> My target</p>
       <div className="grid gap-4 md:grid-cols-2">
         {mine.map((t) => (

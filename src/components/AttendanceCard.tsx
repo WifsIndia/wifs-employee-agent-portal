@@ -152,7 +152,7 @@ export function AttendanceCard() {
     ? Math.max(0, ((r.check_out_time ? new Date(r.check_out_time).getTime() : Date.now()) - new Date(r.check_in_time).getTime()) / 60000) : 0), 0));
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
+    <div className="rounded-xl border border-people/20 bg-people/5 p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-lg font-semibold">Today's attendance</h2>
         {row ? <StatusPill status={row.status} /> : <StatusPill status="Not checked in" />}

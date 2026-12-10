@@ -1,6 +1,6 @@
 @import "tailwindcss" source(none);
-@source "../src";
 @import "tw-animate-css";
+@source "../src";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -20,7 +20,18 @@
 
 @theme inline {
   --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
+  --font-display: var(--font-sans);
+  --spacing: 0.25rem;
+  --shadow-card: 0 1px 3px color-mix(in oklab, var(--foreground) 8%, transparent);
+  --shadow-card-hover: 0 8px 20px color-mix(in oklab, var(--foreground) 12%, transparent);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-leads: var(--leads);
+  --color-customers: var(--customers);
+  --color-targets: var(--targets);
+  --color-tasks: var(--tasks);
+  --color-people: var(--people);
+  --color-page-accent: var(--page-accent);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -29,10 +40,10 @@
 
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 12px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -69,45 +80,52 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.004 250);
-  --foreground: oklch(0.22 0.03 255);
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.006 250);
+  --foreground: oklch(0.22 0.02 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 255);
+  --card-foreground: oklch(0.22 0.02 255);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 255);
-  --primary: oklch(0.36 0.09 255);
+  --popover-foreground: oklch(0.22 0.02 255);
+  --primary: oklch(0.28 0.035 255);
   --primary-foreground: oklch(0.99 0.005 250);
-  --secondary: oklch(0.95 0.012 250);
-  --secondary-foreground: oklch(0.32 0.05 255);
+  --brand: oklch(0.706 0.196 43.9);
+  --brand-foreground: oklch(0.19 0.025 255);
+  --leads: oklch(0.5 0.15 252);
+  --customers: oklch(0.51 0.13 188);
+  --targets: oklch(0.49 0.14 151);
+  --tasks: oklch(0.52 0.16 302);
+  --people: oklch(0.49 0.16 274);
+  --page-accent: var(--people);
+  --secondary: oklch(0.95 0.01 250);
+  --secondary-foreground: oklch(0.3 0.025 255);
   --muted: oklch(0.955 0.008 250);
-  --muted-foreground: oklch(0.52 0.03 255);
-  --accent: oklch(0.8 0.13 80);
-  --accent-foreground: oklch(0.25 0.05 80);
+  --muted-foreground: oklch(0.49 0.02 255);
+  --accent: oklch(0.94 0.012 250);
+  --accent-foreground: oklch(0.25 0.025 255);
   --destructive: oklch(0.58 0.2 27);
   --destructive-foreground: oklch(0.99 0.005 250);
-  --success: oklch(0.6 0.13 155);
+  --success: oklch(0.49 0.14 151);
   --success-foreground: oklch(0.99 0.005 250);
-  --warning: oklch(0.78 0.14 75);
-  --warning-foreground: oklch(0.25 0.05 80);
+  --warning: oklch(0.72 0.15 75);
+  --warning-foreground: oklch(0.26 0.055 75);
   --border: oklch(0.9 0.012 250);
-  --input: oklch(0.9 0.012 250);
-  --ring: oklch(0.36 0.09 255);
-  --chart-1: oklch(0.36 0.09 255);
-  --chart-2: oklch(0.8 0.13 80);
-  --chart-3: oklch(0.6 0.13 155);
-  --chart-4: oklch(0.58 0.2 27);
-  --chart-5: oklch(0.6 0.08 255);
-  --sidebar: oklch(0.28 0.06 255);
+  --input: oklch(0.88 0.015 250);
+  --ring: oklch(0.48 0.1 255);
+  --chart-1: var(--leads);
+  --chart-2: var(--customers);
+  --chart-3: var(--targets);
+  --chart-4: var(--tasks);
+  --chart-5: var(--people);
+  --sidebar: oklch(0.2 0.04 255);
   --sidebar-foreground: oklch(0.95 0.01 250);
-  --sidebar-primary: oklch(0.8 0.13 80);
-  --sidebar-primary-foreground: oklch(0.25 0.05 80);
-  --sidebar-accent: oklch(0.34 0.07 255);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-accent: oklch(0.29 0.045 255);
   --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(0.36 0.06 255);
-  --sidebar-ring: oklch(0.8 0.13 80);
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --sidebar-border: oklch(0.34 0.045 255);
+  --sidebar-ring: var(--brand);
+  --font-sans: "Manrope", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
 
@@ -118,32 +136,40 @@
   --card-foreground: oklch(0.984 0.003 247.858);
   --popover: oklch(0.208 0.042 265.755);
   --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
+  --primary: oklch(0.91 0.01 255);
   --primary-foreground: oklch(0.208 0.042 265.755);
+  --brand: oklch(0.76 0.16 43.9);
+  --brand-foreground: oklch(0.18 0.025 255);
+  --leads: oklch(0.72 0.12 252);
+  --customers: oklch(0.72 0.11 188);
+  --targets: oklch(0.72 0.12 151);
+  --tasks: oklch(0.75 0.13 302);
+  --people: oklch(0.72 0.13 274);
+  --page-accent: var(--people);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.984 0.003 247.858);
   --muted: oklch(0.279 0.041 260.031);
   --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
+  --accent: oklch(0.29 0.035 260);
   --accent-foreground: oklch(0.984 0.003 247.858);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
+  --ring: oklch(0.65 0.08 255);
+  --chart-1: var(--leads);
+  --chart-2: var(--customers);
+  --chart-3: var(--targets);
+  --chart-4: var(--tasks);
+  --chart-5: var(--people);
   --sidebar: oklch(0.208 0.042 265.755);
   --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-accent: oklch(0.28 0.035 260);
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --sidebar-ring: var(--brand);
 }
 
 @layer base {
@@ -154,17 +180,30 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    font-family: var(--font-sans);
   }
 }
+
+.portal-content[data-module="leads"] { --page-accent: var(--leads); --primary: var(--leads); }
+.portal-content[data-module="customers"] { --page-accent: var(--customers); --primary: var(--customers); }
+.portal-content[data-module="targets"] { --page-accent: var(--targets); --primary: var(--targets); }
+.portal-content[data-module="tasks"] { --page-accent: var(--tasks); --primary: var(--tasks); }
+.portal-content[data-module="people"] { --page-accent: var(--people); --primary: var(--people); }
+.portal-content [data-page-heading] { border-left: 3px solid var(--page-accent); padding-left: 0.75rem; }
+.portal-content [data-panel-heading] { color: var(--page-accent); }
+
+::selection { background: color-mix(in oklab, var(--brand) 24%, transparent); }
 
 /* Contain wide records inside their existing scrollable tables. */
 .portal-content :where(.grid > *, .flex > *) { min-width: 0; }
 .portal-content :where(p, dd, dt, h1, h2, h3, label),
 [role="dialog"] :where(p, label, h2) { overflow-wrap: anywhere; }
 .portal-content :where(.overflow-x-auto) { max-width: 100%; overscroll-behavior-x: contain; }
-.portal-content table th { white-space: nowrap; }
-.portal-content table td { min-width: 6rem; }
+.portal-content table th { white-space: normal; }
+.portal-content table td { min-width: 0; }
 @media (max-width: 639px) {
+  .portal-content table { table-layout: fixed; width: 100%; }
+  .portal-content table :where(th, td) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
   .portal-content select, [role="dialog"] :where(select, textarea) {
     min-width: 0; max-width: 100%; min-height: 2.75rem; font-size: 1rem;
   }

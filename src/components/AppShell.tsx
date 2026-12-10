@@ -18,7 +18,6 @@ import {
   Menu,
   X,
   UsersRound,
-  Loader2,
   Wallet,
   Link2,
   MonitorPlay,
@@ -26,12 +25,14 @@ import {
   Building2,
   Target,
   CircleHelp,
+  Inbox,
 } from "lucide-react";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/permissions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface NavItem {
   to: string;
@@ -68,6 +69,24 @@ const I = {
 } satisfies Record<string, NavItem>;
 
 type NavEntry = { item: NavItem; module: string | null; roles?: AppRole[] };
+
+type AccentName = "leads" | "customers" | "targets" | "tasks" | "people";
+
+const ACCENT_ICON_CLASS: Record<AccentName, string> = {
+  leads: "text-leads",
+  customers: "text-customers",
+  targets: "text-targets",
+  tasks: "text-tasks",
+  people: "text-people",
+};
+
+function accentForPath(path: string): AccentName {
+  if (path.startsWith("/leads")) return "leads";
+  if (path.startsWith("/customers") || path.startsWith("/partners")) return "customers";
+  if (path.startsWith("/targets") || path.startsWith("/reports")) return "targets";
+  if (path.startsWith("/tasks") || path.startsWith("/work-log")) return "tasks";
+  return "people";
+}
 
 // Order of the menu. Each entry is shown only when the user's role has View on its module
 // (Roles & Permissions); `roles` limits entries whose pages are tied to a role's place in the org.
@@ -112,6 +131,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pageAccent = accentForPath(pathname);
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0] || "there";
+  const todayLabel = new Intl.DateTimeFormat("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
 
   const { data: unread = 0 } = useQuery({
     queryKey: ["unread-notifications", user?.id],
@@ -142,9 +170,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-full w-64 max-w-[calc(100vw-3rem)] flex-col bg-sidebar text-sidebar-foreground">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-sidebar-border px-5 py-5">
         <div className="flex min-w-0 items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-sidebar-primary font-display text-lg font-bold text-sidebar-primary-foreground">
-          W
-        </div>
+        <img src="/favicon.ico" alt="" className="size-10 shrink-0 rounded-lg object-contain" />
         <div className="min-w-0">
           <p className="font-display text-sm font-bold tracking-wide">WiFS INDIA</p>
           <p className="text-xs text-sidebar-foreground/70">Employee Portal</p>
@@ -156,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {items.map((item) => (
           <SideLink key={item.to + item.label} item={item} pathname={pathname} onNavigate={() => setOpen(false)}>
             {item.to === "/notifications" && unread > 0 ? (
-              <span className="ml-auto rounded-full bg-sidebar-primary px-2 py-0.5 text-[11px] font-semibold text-sidebar-primary-foreground">
+              <span className="ml-auto rounded-full bg-sidebar-accent px-2 py-0.5 text-[11px] font-semibold text-sidebar-accent-foreground">
                 {unread}
               </span>
             ) : null}
@@ -197,19 +223,20 @@ export function AppShell({ children }: { children: ReactNode }) {
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display text-base font-semibold">WiFS Employee Portal</p>
+            <p className="truncate font-display text-sm font-semibold">Good to see you, {firstName}</p>
+            <p className="truncate text-xs text-muted-foreground">{todayLabel}</p>
           </div>
           <Link to="/help" className="shrink-0 rounded-md p-2 hover:bg-muted" aria-label="Help" title="Help"><CircleHelp className="size-5" /></Link>
           {showNotif && <Link to="/notifications" className="relative shrink-0 rounded-md p-2 hover:bg-muted" aria-label="Notifications">
             <Bell className="size-5" />
             {unread > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">
+              <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-sidebar-accent text-[10px] font-bold text-sidebar-accent-foreground">
                 {unread}
               </span>
             )}
           </Link>}
         </header>
-        <main className="portal-content min-w-0 flex-1 px-4 py-5 sm:py-6 lg:px-8">{children}</main>
+        <main className="portal-content min-w-0 flex-1 px-4 py-5 sm:py-6 lg:px-8" data-module={pageAccent}>{children}</main>
       </div>
     </div>
   );
@@ -228,6 +255,7 @@ function SideLink({
 }) {
   const Icon = item.icon;
   const active = pathname === item.to || pathname === item.to + "/" || (pathname.startsWith(item.to + "/"));
+  const accent = accentForPath(item.to);
   return (
     <Link
       to={item.to as "/dashboard"}
@@ -235,11 +263,11 @@ function SideLink({
       className={cn(
         "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
         active
-          ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+          ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground shadow-sm"
           : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
       )}
     >
-      <Icon className="size-4 shrink-0" />
+      <Icon className={cn("size-4 shrink-0", active ? "text-sidebar-primary-foreground" : ACCENT_ICON_CLASS[accent])} />
       <span className="truncate">{item.label}</span>
       {children}
     </Link>
@@ -258,7 +286,7 @@ export function PageHeader({
   return (
     <div className="mb-6 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <div className="min-w-0">
-        <h1 className="break-words font-display text-2xl font-bold">{title}</h1>
+        <h1 data-page-heading className="break-words font-display text-2xl font-bold">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="flex min-w-0 flex-wrap items-center gap-2 [&>button]:max-w-full">{action}</div>}
@@ -290,20 +318,31 @@ export function RequireRole({ roles, children }: { roles: AppRole[]; children: R
 
 export function Loading() {
   return (
-    <div className="flex items-center justify-center py-12 text-muted-foreground" role="status" aria-label="Loading">
-      <Loader2 className="size-5 animate-spin" />
+    <div className="mx-auto w-full max-w-3xl space-y-3 py-10" role="status" aria-label="Loading">
       <span className="sr-only">Loading</span>
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-4 w-2/3" />
+      <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-3">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+        <Skeleton className="hidden h-24 sm:block" />
+      </div>
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="break-words px-4 py-8 text-center text-sm text-muted-foreground" role="status">{children}</p>;
+  return (
+    <div className="grid justify-items-center gap-2 px-4 py-8 text-center" role="status">
+      <span className="grid size-10 place-items-center rounded-full bg-muted text-muted-foreground"><Inbox className="size-5" aria-hidden="true" /></span>
+      <p className="break-words text-sm text-muted-foreground">{children}</p>
+    </div>
+  );
 }
 
 export function StatCard({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
+    <div className="rounded-xl border border-border/80 border-l-4 border-l-page-accent bg-card p-4 shadow-card">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-2xl font-bold">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
@@ -313,16 +352,25 @@ export function StatCard({ label, value, hint }: { label: string; value: ReactNo
 
 export function StatusPill({ status }: { status: string }) {
   const s = status.toUpperCase();
-  const tone =
-    s === "APPROVED" || s === "COMPLETED" || s === "CHECKED_OUT" || s === "ACTIVE"
-      ? "bg-success/15 text-success"
-      : s === "REJECTED" || s === "INACTIVE" || s === "URGENT" || s === "ABSENT"
-        ? "bg-destructive/15 text-destructive"
-        : s === "PENDING" || s === "ON_HOLD" || s === "HIGH" || s === "CHECKED_IN"
-          ? "bg-warning/20 text-warning-foreground"
-          : "bg-muted text-muted-foreground";
+  const stageTone: Record<string, string> = {
+    NEW: "bg-leads/10 text-leads border-leads/25",
+    CONTACTED: "bg-leads/15 text-leads border-leads/30",
+    REQUIREMENT_IDENTIFIED: "bg-leads/20 text-leads border-leads/30",
+    QUOTATION_SHARED: "bg-leads/25 text-leads border-leads/35",
+    FOLLOW_UP: "bg-leads/30 text-leads border-leads/35",
+    NEGOTIATION: "bg-leads/35 text-leads border-leads/40",
+    CONVERTED: "bg-success/10 text-success border-success/25",
+    LOST: "bg-destructive/10 text-destructive border-destructive/25",
+  };
+  const tone = stageTone[s]
+    ?? (["APPROVED", "COMPLETED", "CHECKED_OUT", "ACTIVE"].includes(s) ? "bg-success/10 text-success border-success/25"
+      : ["PENDING", "ON_HOLD", "HIGH", "URGENT", "OVERDUE"].includes(s) ? "bg-warning/15 text-warning-foreground border-warning/30"
+        : ["REJECTED", "FAILED", "ERROR"].includes(s) ? "bg-destructive/10 text-destructive border-destructive/25"
+          : ["IN_PROGRESS", "NOT_STARTED"].includes(s) ? "bg-tasks/10 text-tasks border-tasks/25"
+            : ["CHECKED_IN", "ABSENT"].includes(s) ? "bg-people/10 text-people border-people/25"
+              : "bg-muted text-muted-foreground border-border");
   return (
-    <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold", tone)}>
+    <span className={cn("inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold", tone)}>
       {s.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase())}
     </span>
   );

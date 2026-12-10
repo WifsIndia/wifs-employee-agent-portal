@@ -30,3 +30,8 @@
 - [x] Contact replacement skipped at user's request; keep existing wording
 - [x] Help checks and all eight role PDF layouts verified; no clipping or overlap found
 - [x] Signed-in download check attempted but unavailable: no matching account; no test account created
+
+# Roadmap – Visual redesign
+- [ ] Apply approved color meanings: orange brand only; blue Leads; teal Customers; green Targets; purple Tasks; indigo Attendance/people; amber warnings; red errors.
+- [ ] Restyle shared theme, shell, dashboard, forms, tables, badges, login, and page headers without changing behavior or copy.
+- [ ] Verify build and desktop/phone readability with no sideways overflow.

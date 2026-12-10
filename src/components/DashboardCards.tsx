@@ -14,19 +14,18 @@ import { Empty, StatusPill } from "@/components/AppShell";
 type Row = { id: string; title: string; sub?: string; status?: string };
 type Stat = { label: string; value: number | string };
 type CardData = { value: number | string; hint: string; stats: Stat[]; rows: Row[] };
+type Tone = "leads" | "customers" | "targets" | "tasks" | "people";
 type Def = {
-  key: string; title: string; icon: LucideIcon; tone: string; to: string; search?: Record<string, string>;
+  key: string; title: string; icon: LucideIcon; tone: Tone; to: string; search?: Record<string, string>;
   load: () => Promise<CardData>;
 };
 
-const TONES = {
-  blue: "bg-chart-1/15 text-chart-1",
-  green: "bg-success/15 text-success",
-  amber: "bg-warning/15 text-warning",
-  rose: "bg-destructive/15 text-destructive",
-  violet: "bg-chart-4/15 text-chart-4",
-  teal: "bg-chart-2/15 text-chart-2",
-  slate: "bg-primary/10 text-primary",
+const TONES: Record<Tone, { icon: string; card: string }> = {
+  leads: { icon: "bg-leads/10 text-leads", card: "border-leads/20 bg-leads/5" },
+  customers: { icon: "bg-customers/10 text-customers", card: "border-customers/20 bg-customers/5" },
+  targets: { icon: "bg-targets/10 text-targets", card: "border-targets/20 bg-targets/5" },
+  tasks: { icon: "bg-tasks/10 text-tasks", card: "border-tasks/20 bg-tasks/5" },
+  people: { icon: "bg-people/10 text-people", card: "border-people/20 bg-people/5" },
 };
 
 async function count(q: PromiseLike<{ count: number | null; error: { message: string } | null }>) {
@@ -53,7 +52,7 @@ export function DashboardCards() {
 
   if (can("staff") && roles.some((r) => ["manager", "ado", "admin", "hr", "super_admin"].includes(r))) {
     defs.push({
-      key: "team", title: orgWide ? "Team" : roles.includes("ado") ? "My agents" : "My team", icon: UsersRound, tone: TONES.blue, to: "/team",
+      key: "team", title: orgWide ? "Team" : roles.includes("ado") ? "My agents" : "My team", icon: UsersRound, tone: "people", to: "/team",
       load: async () => {
         let q = supabase.from("profiles").select("id, full_name, designation").eq("status", "active").is("deleted_at", null).neq("id", uid).order("full_name");
         if (!orgWide && !roles.includes("manager")) {
@@ -77,7 +76,7 @@ export function DashboardCards() {
 
   if (can("employees") && roles.some((r) => ["super_admin", "admin", "hr"].includes(r))) {
     defs.push({
-      key: "employees", title: "Users", icon: Users, tone: TONES.violet, to: "/admin/employees",
+      key: "employees", title: "Users", icon: Users, tone: "people", to: "/admin/employees",
       load: async () => {
         const all = must(await supabase.from("profiles").select("id, full_name, designation, status, joining_date").is("deleted_at", null).order("created_at", { ascending: false })) as
           { id: string; full_name: string; designation: string | null; status: string; joining_date: string | null }[];
@@ -93,7 +92,7 @@ export function DashboardCards() {
 
   if (can("customers")) {
     defs.push({
-      key: "customers", title: isLead ? "Customers" : "My customers", icon: Contact, tone: TONES.teal, to: "/customers",
+      key: "customers", title: isLead ? "Customers" : "My customers", icon: Contact, tone: "customers", to: "/customers",
       load: async () => {
         const monthStart = `${today.slice(0, 7)}-01`;
         const [c, total, newThisMonth] = await Promise.all([
@@ -112,7 +111,7 @@ export function DashboardCards() {
 
   if (can("leads")) {
     defs.push({
-      key: "leads", title: isLead ? "Leads" : "My leads", icon: Target, tone: TONES.amber, to: "/leads", search: { due: "overdue" },
+      key: "leads", title: isLead ? "Leads" : "My leads", icon: Target, tone: "leads", to: "/leads", search: { due: "overdue" },
       load: async () => {
         const activeQ = () => supabase.from("leads").select("id", { count: "exact", head: true }).not("status", "in", "(CONVERTED,LOST)");
         const [rows, active, overdue, dueToday, mine] = await Promise.all([
@@ -147,7 +146,7 @@ export function DashboardCards() {
 
   if (can("attendance")) {
     defs.push({
-      key: "attendance", title: "My attendance", icon: MapPin, tone: TONES.green, to: "/attendance",
+      key: "attendance", title: "My attendance", icon: MapPin, tone: "people", to: "/attendance",
       load: async () => {
         const since = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
         const a = must(await supabase.from("attendance").select("id, attendance_date, check_in_time, check_out_time, worked_minutes, late_minutes").eq("employee_id", uid).gte("attendance_date", since).order("check_in_time", { ascending: false })) as
@@ -168,7 +167,7 @@ export function DashboardCards() {
   if (can("leave")) {
     const approver = perms.get("leave").approve && isLead;
     defs.push({
-      key: "leave", title: approver ? "Leave & approvals" : "My leave", icon: CalendarDays, tone: TONES.rose, to: "/leave",
+      key: "leave", title: approver ? "Leave & approvals" : "My leave", icon: CalendarDays, tone: "people", to: "/leave",
       load: async () => {
         const mine = must(await supabase.from("leave_requests").select("id, leave_type, start_date, end_date, status").eq("employee_id", uid).order("created_at", { ascending: false }).limit(50)) as
           { id: string; leave_type: string; start_date: string; end_date: string; status: string }[];
@@ -191,7 +190,7 @@ export function DashboardCards() {
 
   if (can("tasks")) {
     defs.push({
-      key: "work", title: "Pending work", icon: ListChecks, tone: TONES.slate, to: "/tasks",
+      key: "work", title: "Pending work", icon: ListChecks, tone: "tasks", to: "/tasks",
       load: async () => {
         const t = must(await supabase.from("tasks").select("id, title, status, due_date, priority, task_assignees!inner(user_id)").eq("task_assignees.user_id", uid).not("status", "in", "(COMPLETED,CANCELLED)").order("due_date", { ascending: true, nullsFirst: false })) as
           { id: string; title: string; status: string; due_date: string | null; priority: string }[];
@@ -221,16 +220,17 @@ function DashCard({ def, uid }: { def: Def; uid: string }) {
   const [open, setOpen] = useState(false);
   const q = useQuery({ queryKey: ["dash-card", def.key, uid, todayISO()], enabled: !!uid, queryFn: def.load, staleTime: 30_000 });
   const Icon = def.icon;
+  const tone = TONES[def.tone];
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="group min-w-0 rounded-xl border border-border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={`group min-w-0 rounded-xl border p-4 text-left shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tone.card}`}
       >
         <div className="flex items-start justify-between gap-2">
           <p className="truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground">{def.title}</p>
-          <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${def.tone}`}><Icon className="size-4" /></span>
+          <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone.icon}`}><Icon className="size-4" /></span>
         </div>
         {q.isLoading ? <Skeleton className="mt-2 h-7 w-16" /> : q.isError ? (
           <p className="mt-2 flex items-center gap-1 text-sm text-destructive"><AlertTriangle className="size-4" /> Couldn't load</p>
@@ -245,7 +245,7 @@ function DashCard({ def, uid }: { def: Def; uid: string }) {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <span className={`grid size-8 place-items-center rounded-lg ${def.tone}`}><Icon className="size-4" /></span>{def.title}
+              <span className={`grid size-8 place-items-center rounded-lg ${tone.icon}`}><Icon className="size-4" /></span>{def.title}
             </DialogTitle>
             <DialogDescription>Summary of records you are allowed to see.</DialogDescription>
           </DialogHeader>

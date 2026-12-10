@@ -36,9 +36,7 @@ function Landing() {
     <div className="min-h-screen bg-background">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-5 sm:px-5 lg:px-12">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary font-display text-lg font-bold text-primary-foreground">
-            W
-          </div>
+          <img src="/favicon.ico" alt="" className="size-10 shrink-0 rounded-lg object-contain" />
           <div className="min-w-0">
             <p className="font-display text-sm font-bold tracking-wide">WiFS INDIA</p>
             <p className="text-xs text-muted-foreground">Employee Portal</p>
@@ -67,7 +65,7 @@ function Landing() {
 
       <section className="mx-auto grid max-w-5xl gap-4 px-5 pb-24 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((f) => (
-          <div key={f.title} className="rounded-xl border border-border bg-card p-5">
+          <div key={f.title} className="rounded-xl border border-border/80 bg-card p-5 shadow-card">
             <f.icon className="size-6 text-primary" />
             <h2 className="mt-3 font-display text-sm font-semibold">{f.title}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{f.text}</p>

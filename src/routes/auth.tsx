@@ -89,9 +89,7 @@ function AuthPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-sidebar p-12 text-sidebar-foreground lg:flex">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-lg bg-sidebar-primary font-display text-xl font-bold text-sidebar-primary-foreground">
-            W
-          </div>
+          <img src="/favicon.ico" alt="" className="size-11 shrink-0 rounded-lg object-contain" />
           <div>
             <p className="font-display text-lg font-bold tracking-wide">WiFS INDIA</p>
             <p className="text-sm text-sidebar-foreground/70">Employee Portal</p>
@@ -114,9 +112,7 @@ function AuthPage() {
       <div className="flex items-center justify-center px-5 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
-            <div className="mb-3 flex size-11 items-center justify-center rounded-lg bg-primary font-display text-xl font-bold text-primary-foreground">
-              W
-            </div>
+            <img src="/favicon.ico" alt="" className="mb-3 size-11 rounded-lg object-contain" />
             <p className="font-display text-lg font-bold">WiFS Employee Portal</p>
           </div>
           <h1 className="font-display text-2xl font-bold">

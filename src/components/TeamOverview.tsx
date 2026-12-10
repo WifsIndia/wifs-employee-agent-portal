@@ -137,6 +137,7 @@ export function TeamOverview({
               { label: "Absent", n: Math.max(0, total - present - onLeave) },
             ]}
             max={Math.max(total, 1)}
+            tone="people"
           />
         </Panel>}
         {variant === "hr" ? (
@@ -147,6 +148,7 @@ export function TeamOverview({
                 n: (people.data ?? []).filter((p) => p.department_id === d.id).length,
               }))}
               max={Math.max(total, 1)}
+              tone="people"
             />
           </Panel>
         ) : can.tasks && (
@@ -154,6 +156,7 @@ export function TeamOverview({
             <Bars
               rows={byStatus.map((b) => ({ label: stLabel(b.st), n: b.n }))}
               max={Math.max(s.tasks.length, 1)}
+              tone="tasks"
             />
           </Panel>
         )}
@@ -213,9 +216,9 @@ export function TeamOverview({
 
 export function Panel({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-5">
+    <div className="min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-card sm:p-5">
       <div className="mb-3 grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <h3 className="min-w-0 break-words font-display text-base font-semibold">{title}</h3>
+        <h3 data-panel-heading className="min-w-0 break-words font-display text-base font-semibold">{title}</h3>
         {action && <div className="flex min-w-0 flex-wrap items-center gap-2 [&>input]:max-w-full">{action}</div>}
       </div>
       {children}
@@ -223,7 +226,7 @@ export function Panel({ title, children, action }: { title: string; children: Re
   );
 }
 
-function Bars({ rows, max }: { rows: { label: string; n: number }[]; max: number }) {
+function Bars({ rows, max, tone }: { rows: { label: string; n: number }[]; max: number; tone: "people" | "tasks" }) {
   return (
     <div className="space-y-2.5">
       {rows.map((r) => (
@@ -233,7 +236,7 @@ function Bars({ rows, max }: { rows: { label: string; n: number }[]; max: number
             <span className="font-semibold">{r.n}</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${(r.n / max) * 100}%` }} />
+            <div className={`h-full rounded-full ${tone === "people" ? "bg-people" : "bg-tasks"}`} style={{ width: `${(r.n / max) * 100}%` }} />
           </div>
         </div>
       ))}

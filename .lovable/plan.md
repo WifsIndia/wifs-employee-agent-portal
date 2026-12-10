@@ -4,7 +4,7 @@
 Change presentation only. Keep all existing wording and meaning, features, permissions, data, and page logic unchanged.
 
 ## Plan
-- Refresh the shared theme in `src/styles.css`: light-first colors, one sans-serif family, consistent corner radius, shadows, spacing, and five restrained accent roles. Use the orange from the available WiFS mark as the primary brand color; map Leads to orange, Customers to teal, Targets to green, Attendance/people to blue, and Tasks/pending work to amber. Reuse these accents on matching menu items, page headings, and cards; use standard success/warning/error colors for statuses.
+- Refresh the shared theme in `src/styles.css`: light-first colors, one sans-serif family, consistent corner radius, shadows, spacing, and restrained color roles. Use orange from the available WiFS mark only for the brand, primary buttons, and active menu item. Use blue for Leads, teal for Customers, green for Targets, purple for Tasks, and indigo for Attendance/people, consistently across matching menus, page headers, and cards. Reserve amber for warnings and red for errors.
 - Use the supplied WiFS mark in the sidebar and login, retain a dark navy sidebar with clear active navigation, and make the signed-in header show the user greeting and current date.
 - Update shared dashboard cards, page headings, buttons, form controls, tables, badges, empty states, loading placeholders, and target progress bars so existing pages inherit one polished visual style. Give lead stages and common statuses consistent, readable badges.
 - Restyle the public landing and sign-in pages with the same brand system, without changing their text or sign-in behavior.
