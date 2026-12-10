@@ -1,44 +1,16 @@
-# WiFS ONE Step 3: Targets
+# WiFS ONE visual redesign
 
-Nothing else changes (Payroll, attendance, meetings, leads rules, Company Manager limits). Additive database changes only; no test data.
+## Scope
+Change presentation only. Keep all existing wording and meaning, features, permissions, data, and page logic unchanged.
 
-## 1. Targets
-- One target per person (Agent, ADO, Employee or Manager) with: period type (Monthly, Quarterly, Half-yearly, Yearly), start date, end date, conversion-count target, business-amount target in rupees (at least one required), optional partner company, optional category, set by, notes, status Active / Closed.
-- Quick create: pick period type + start date; end date fills automatically (start + period − 1 day), still editable.
-- Warning (not a block) when the same person already has an active target for the same period and scope.
-- No hard delete: "Close" sets status Closed. Every create/edit/close is written to a target history log by the database, shown on the target.
-
-## 2. Progress (live)
-- Counts leads with stage Converted whose converted date falls inside the period, credited to the person who owned the lead when it was converted.
-- To keep credit correct after a later reassignment, each lead stores "converted by owner", filled automatically at conversion (existing converted leads: none today, backfill from current owner).
-- Respects the target's company and category scope when set.
-- Tick box "Include team's conversions" (only for ADO and Manager people): when ticked, progress also counts conversions credited to anyone under them — agents mapped under the ADO through active partner codes, or the Manager's reporting chain — using the same database checks.
-- Shows conversions achieved / target, amount achieved / target, percent, days left (0 after end).
-
-## 3. Who sets and sees
-- Admin, Super Admin: set and see anyone's targets.
-- Manager: set and see targets for people in their reporting chain.
-- ADO: set and see targets for agents mapped under them through active partner codes.
-- Everyone sees their own targets (read-only unless they may set them).
-- Company Manager: no access at all.
-- All enforced in database rules; progress comes from a database function that only returns targets the caller may see.
-
-## 4. Screens
-- New "Targets" menu item (new permission module "Targets", added to Roles & Permissions; on by default for Super Admin, Admin, Manager, ADO, Agent, Employee; off for Company Manager).
-- Tabs: My targets, Team targets (team tab only for those who can set targets).
-- Filters: period type, person, company; progress bars for count and amount; card layout that works on a phone.
-- New / Edit target dialog with searchable person picker (only people the user may target).
-- Dashboard card "My target": current active targets' progress, shown only when the user has one.
+## Plan
+- Refresh the shared theme in `src/styles.css`: light-first colors, one sans-serif family, consistent corner radius, shadows, spacing, and five restrained accent roles. Use the orange from the available WiFS mark as the primary brand color; map Leads to orange, Customers to teal, Targets to green, Attendance/people to blue, and Tasks/pending work to amber. Reuse these accents on matching menu items, page headings, and cards; use standard success/warning/error colors for statuses.
+- Use the supplied WiFS mark in the sidebar and login, retain a dark navy sidebar with clear active navigation, and make the signed-in header show the user greeting and current date.
+- Update shared dashboard cards, page headings, buttons, form controls, tables, badges, empty states, loading placeholders, and target progress bars so existing pages inherit one polished visual style. Give lead stages and common statuses consistent, readable badges.
+- Restyle the public landing and sign-in pages with the same brand system, without changing their text or sign-in behavior.
+- Check the shared layouts and representative screens at desktop and phone widths for contrast, clipping, and horizontal overflow; leave all data and access rules untouched.
 
 ## Technical details
-- Tables: `sales_targets` (employee_id, period_type, start_date, end_date, target_conversions, target_amount, partner_company_id, category_id, include_team, set_by, notes, status, timestamps) and `sales_target_history` (trigger-written, read-only). Validation trigger: end ≥ start, at least one target value > 0, target person has an allowed role.
-- `leads.converted_owner_id` (nullable) set by trigger when status becomes CONVERTED.
-- Helper `wifs_can_set_target(actor, emp)`: admin/super admin, or `is_in_hierarchy`, or ADO via active `partner_codes.ado_id`; excludes Company Managers. RLS select = own OR can_set; insert/update = can_set; no delete.
-- RPC `wifs_target_progress()` (security definer, scoped by the same checks) returning targets with achieved counts/amounts.
-- New route `src/routes/_authenticated/targets.tsx`, nav entry gated by `targets` View, `targets` added to MODULE_GROUPS, dashboard card.
-- Record decisions in AGENTS.md.
-
-## What to test afterwards
-- Create a monthly target as Admin, Manager (team member) and ADO (mapped agent); confirm others are blocked.
-- Convert a lead and confirm progress updates; reassign after conversion and confirm credit stays.
-- Company Manager sees no Targets menu; phone layout.
+- Keep colors and design values in semantic CSS theme tokens and shared UI styles; avoid page-specific color values and strong gradients.
+- Reuse the current responsive layouts and existing UI components; change only visual classes/variants and the requested greeting/date display.
+- No database, permission, content, or workflow changes.
