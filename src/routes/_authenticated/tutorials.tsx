@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/tutorials")({
-  head: () => pageHead("Tutorial Videos", "Short videos showing how to use the WIFS employee portal."),
+  head: () => pageHead("Tutorial Videos", "Short videos showing how to use the WiFS Portal."),
   component: () => <RequireModule module="tutorials"><Page /></RequireModule>,
 });
 

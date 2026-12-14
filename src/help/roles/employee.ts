@@ -5,7 +5,7 @@ export const employeeGuide: RoleGuide = {
   role: "employee",
   label: "Employee",
   purpose: [
-    "WiFS Employee Portal is the office website of WiFS INDIA.",
+    "WiFS Portal is the office website of WiFS INDIA.",
     "As an Employee you use it to work on leads and follow-ups, mark attendance, do your tasks and write your daily work.",
   ],
   menu: menu("dashboard", "customers", "leads", "targets", "attendance", "tasks", "work", "leave", "meetings", "ann", "notif", "docs", "links", "tutorials", "profile", "help"),

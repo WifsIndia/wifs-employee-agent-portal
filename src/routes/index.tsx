@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "WiFS India Employee Portal" },
+      { title: "WiFS Portal" },
       {
         name: "description",
         content:
           "Internal WiFS India portal for GPS attendance, tasks, daily work logs, leave and employee management.",
       },
-      { property: "og:title", content: "WiFS India Employee Portal" },
+      { property: "og:title", content: "WiFS Portal" },
       {
         property: "og:description",
         content:
@@ -39,11 +39,11 @@ function Landing() {
           <img src="/favicon.ico" alt="" className="size-10 shrink-0 rounded-lg object-contain" />
           <div className="min-w-0">
             <p className="font-display text-sm font-bold tracking-wide">WiFS INDIA</p>
-            <p className="text-xs text-muted-foreground">Employee Portal</p>
+            <p className="text-xs text-muted-foreground">WiFS Portal</p>
           </div>
         </div>
         <Button asChild>
-          <Link to="/auth">Employee Login</Link>
+          <Link to="/auth">Login</Link>
         </Button>
       </header>
 
@@ -52,7 +52,7 @@ function Landing() {
           Internal use only
         </p>
         <h1 className="mt-4 font-display text-4xl font-bold leading-tight lg:text-5xl">
-          The WiFS India Employee Portal
+          WiFS Portal
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-base text-muted-foreground">
           Attendance with office location verification, task tracking, daily work reporting and leave —

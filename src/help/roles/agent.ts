@@ -5,7 +5,7 @@ export const agentGuide: RoleGuide = {
   role: "agent",
   label: "Agent",
   purpose: [
-    "WiFS Employee Portal is the office website of WiFS INDIA.",
+    "WiFS Portal is the office website of WiFS INDIA.",
     "As an Agent you use it to add your leads and customers, record every follow-up, see your target, mark your attendance, apply for leave and write your daily work.",
   ],
   menu: menu("dashboard", "customers", "leads", "targets", "attendance", "tasks", "work", "leave", "meetings", "ann", "notif", "docs", "links", "tutorials", "profile", "help"),

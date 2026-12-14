@@ -2,7 +2,7 @@ import type { RoleGuide } from "../types";
 import { menu, OFFICE_FAQ, T_USERS, T_REVIEW_LEAVE, T_TEAM_ATTENDANCE, T_ATTENDANCE, T_LEAVE, T_ANNOUNCEMENTS, T_DOCUMENTS, T_REPORTS, T_TASKS, T_DAILY_WORK } from "../shared";
 export const hrGuide: RoleGuide = {
   role: "hr", label: "HR",
-  purpose: ["WiFS Employee Portal is the office website of WiFS INDIA.", "As HR, you manage the user details you are allowed to change, review leave and attendance, share notices and documents, and read reports."],
+  purpose: ["WiFS Portal is the office website of WiFS INDIA.", "As HR, you manage the user details you are allowed to change, review leave and attendance, share notices and documents, and read reports."],
   menu: menu("dashboard", "team", "users", "customers", "leads", "targets", "attendance", "tasks", "work", "leave", "meetings", "ann", "reports", "notif", "docs", "links", "tutorials", "profile", "help"),
   tasks: [T_USERS, T_REVIEW_LEAVE, T_TEAM_ATTENDANCE, T_ATTENDANCE, T_LEAVE, T_ANNOUNCEMENTS, T_DOCUMENTS, T_REPORTS, T_TASKS, T_DAILY_WORK],
   faq: [OFFICE_FAQ[0], OFFICE_FAQ[4], OFFICE_FAQ[7], OFFICE_FAQ[8],

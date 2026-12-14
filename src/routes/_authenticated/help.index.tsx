@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/help/")({
     ...(typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {}),
     ...(typeof s["view"] === "string" ? { view: s["view"] } : {}),
   }),
-  head: () => pageHead("Help", "Step-by-step help for using the WiFS Employee Portal."),
+  head: () => pageHead("Help", "Step-by-step help for using the WiFS Portal."),
   component: HelpHome,
 });
 
