@@ -38,7 +38,7 @@ export const companyManagerGuide: RoleGuide = {
   role: "company_manager",
   label: "Company Manager",
   purpose: [
-    "WiFS Employee Portal is the WiFS INDIA website.",
+    "WiFS Portal is the WiFS INDIA website.",
     "As a Company Manager you use it to see the leads for your partner company and add follow-ups.",
   ],
   menu: menu("dashboard", "leads", "notif", "profile", "help"),

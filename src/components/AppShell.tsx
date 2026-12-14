@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <img src="/favicon.ico" alt="" className="size-10 shrink-0 rounded-lg object-contain" />
         <div className="min-w-0">
           <p className="font-display text-sm font-bold tracking-wide">WiFS INDIA</p>
-          <p className="text-xs text-sidebar-foreground/70">Employee Portal</p>
+          <p className="text-xs text-sidebar-foreground/70">WiFS Portal</p>
         </div>
         </div>
         <Button variant="ghost" size="icon" className="shrink-0 text-sidebar-foreground lg:hidden" onClick={() => setOpen(false)} aria-label="Close navigation"><X className="size-5" /></Button>

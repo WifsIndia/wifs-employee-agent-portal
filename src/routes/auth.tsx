@@ -92,7 +92,7 @@ function AuthPage() {
           <img src="/favicon.ico" alt="" className="size-11 shrink-0 rounded-lg object-contain" />
           <div>
             <p className="font-display text-lg font-bold tracking-wide">WiFS INDIA</p>
-            <p className="text-sm text-sidebar-foreground/70">Employee Portal</p>
+            <p className="text-sm text-sidebar-foreground/70">WiFS Portal</p>
           </div>
         </div>
         <div>
@@ -113,7 +113,7 @@ function AuthPage() {
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <img src="/favicon.ico" alt="" className="mb-3 size-11 rounded-lg object-contain" />
-            <p className="font-display text-lg font-bold">WiFS Employee Portal</p>
+            <p className="font-display text-lg font-bold">WiFS Portal</p>
           </div>
           <h1 className="font-display text-2xl font-bold">
             {mode === "login" ? "Employee login" : "Reset your password"}

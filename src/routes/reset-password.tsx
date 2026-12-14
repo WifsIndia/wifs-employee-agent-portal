@@ -9,10 +9,10 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set a new password — WiFS Employee Portal" },
-      { name: "description", content: "Choose a new password for your WiFS employee account." },
-      { property: "og:title", content: "Set a new password — WiFS Employee Portal" },
-      { property: "og:description", content: "Choose a new password for your WiFS employee account." },
+      { title: "Set a new password — WiFS Portal" },
+      { name: "description", content: "Choose a new password for your WiFS account." },
+      { property: "og:title", content: "Set a new password — WiFS Portal" },
+      { property: "og:description", content: "Choose a new password for your WiFS account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },

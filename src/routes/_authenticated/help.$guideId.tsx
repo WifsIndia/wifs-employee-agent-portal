@@ -11,7 +11,7 @@ import { HelpPdfDownload } from "@/components/help/HelpPdfDownload";
 
 export const Route = createFileRoute("/_authenticated/help/$guideId")({
   validateSearch: (s: Record<string, unknown>): { role?: string } => (typeof s["role"] === "string" ? { role: s["role"] } : {}),
-  head: () => pageHead("Help guide", "Step-by-step help for the WiFS Employee Portal."),
+  head: () => pageHead("Help guide", "Step-by-step help for the WiFS Portal."),
   component: GuidePage,
 });
 

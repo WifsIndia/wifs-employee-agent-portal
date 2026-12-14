@@ -76,7 +76,7 @@ export const adoGuide: RoleGuide = {
   role: "ado",
   label: "ADO",
   purpose: [
-    "WiFS Employee Portal is the office website of WiFS INDIA.",
+    "WiFS Portal is the office website of WiFS INDIA.",
     "As an ADO you use it for your own leads and customers, to watch your agents' leads, set their targets, and for attendance, leave and daily work.",
   ],
   menu: menu("dashboard", "team", "customers", "leads", "targets", "attendance", "tasks", "work", "leave", "meetings", "ann", "notif", "docs", "links", "tutorials", "profile", "help"),

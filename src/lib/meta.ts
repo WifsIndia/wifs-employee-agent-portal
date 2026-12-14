@@ -1,5 +1,5 @@
 export function pageHead(title: string, description: string) {
-  const full = `${title} — WiFS Employee Portal`;
+  const full = `${title} — WiFS Portal`;
   return {
     meta: [
       { title: full },
