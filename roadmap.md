@@ -42,3 +42,8 @@
 - [x] Update user editing, bulk-import assignment and user-role changes to use transactional reporting validation.
 - [x] Test the eight-role matrix, self/indirect cycles, manager-set/primary changes and history invariants; full suite passed.
 - [ ] Live role-session and reassignment-history checks — no temporary accounts or real reporting links were created or changed.
+
+# Phase 3 – Support assignments
+- [x] Add a unified, history-preserving subject/helper table with role and self-assignment validation.
+- [x] Enforce active-pair and primary-helper uniqueness, Admin/Super Admin writes, and existing-visibility reads.
+- [x] Verify applied constraints, RLS, grants and empty table without creating assignment records.

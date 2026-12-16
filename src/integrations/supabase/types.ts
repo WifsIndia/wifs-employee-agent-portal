@@ -2311,6 +2311,65 @@ export type Database = {
           },
         ]
       }
+      support_assignments: {
+        Row: {
+          created_at: string
+          created_by: string
+          end_date: string | null
+          helper_id: string
+          id: string
+          is_primary: boolean
+          reason: string
+          start_date: string
+          subject_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string
+          end_date?: string | null
+          helper_id: string
+          id?: string
+          is_primary?: boolean
+          reason: string
+          start_date?: string
+          subject_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          end_date?: string | null
+          helper_id?: string
+          id?: string
+          is_primary?: boolean
+          reason?: string
+          start_date?: string
+          subject_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_assignments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_assignments_helper_id_fkey"
+            columns: ["helper_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_assignments_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_assignees: {
         Row: {
           created_at: string
