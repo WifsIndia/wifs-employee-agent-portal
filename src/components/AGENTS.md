@@ -1,0 +1,2 @@
+# User management
+- Keep Support Assignments within the existing Users page and save changes only through its authenticated support RPCs; this preserves the current app structure and assignment history.
