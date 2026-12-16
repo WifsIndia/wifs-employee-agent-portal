@@ -337,6 +337,20 @@
       "when": 1797441170802,
       "tag": "0047_restrict_support_assignment_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797441514211,
+      "tag": "0048_support_assignment_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797441664847,
+      "tag": "0049_support_assignment_transaction_smoke_test",
+      "breakpoints": true
     }
   ]
 }

@@ -47,3 +47,6 @@
 - [x] Add a unified, history-preserving subject/helper table with role and self-assignment validation.
 - [x] Enforce active-pair and primary-helper uniqueness, Admin/Super Admin writes, and existing-visibility reads.
 - [x] Verify applied constraints, RLS, grants and empty table without creating assignment records.
+- [x] Store who closed an assignment and the required closure reason without overwriting its original reason.
+- [x] Add visibility-scoped reads and atomic Admin/Super Admin add, remove, transfer, primary-change and history functions.
+- [x] Verify database function contracts and preserve current assignment rows; no assignment records were created.

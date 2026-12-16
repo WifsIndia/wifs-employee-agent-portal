@@ -2316,6 +2316,8 @@ export type Database = {
           created_at: string
           created_by: string
           end_date: string | null
+          end_reason: string | null
+          ended_by: string | null
           helper_id: string
           id: string
           is_primary: boolean
@@ -2328,6 +2330,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           end_date?: string | null
+          end_reason?: string | null
+          ended_by?: string | null
           helper_id: string
           id?: string
           is_primary?: boolean
@@ -2339,6 +2343,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           end_date?: string | null
+          end_reason?: string | null
+          ended_by?: string | null
           helper_id?: string
           id?: string
           is_primary?: boolean
@@ -2350,6 +2356,13 @@ export type Database = {
           {
             foreignKeyName: "support_assignments_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_assignments_ended_by_fkey"
+            columns: ["ended_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -3217,6 +3230,103 @@ export type Database = {
       wifs_set_lead_assignees: {
         Args: { _lead: string; _users: string[] }
         Returns: Json
+      }
+      wifs_support_active_helpers: {
+        Args: { _subject: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          end_date: string | null
+          end_reason: string | null
+          ended_by: string | null
+          helper_id: string
+          id: string
+          is_primary: boolean
+          reason: string
+          start_date: string
+          subject_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "support_assignments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      wifs_support_active_subjects: {
+        Args: { _helper: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          end_date: string | null
+          end_reason: string | null
+          ended_by: string | null
+          helper_id: string
+          id: string
+          is_primary: boolean
+          reason: string
+          start_date: string
+          subject_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "support_assignments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      wifs_support_add_helper: {
+        Args: {
+          _helper: string
+          _is_primary?: boolean
+          _reason: string
+          _subject: string
+        }
+        Returns: string
+      }
+      wifs_support_assignment_history: {
+        Args: {
+          _helper?: string
+          _limit?: number
+          _offset?: number
+          _subject?: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string
+          end_date: string | null
+          end_reason: string | null
+          ended_by: string | null
+          helper_id: string
+          id: string
+          is_primary: boolean
+          reason: string
+          start_date: string
+          subject_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "support_assignments"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      wifs_support_change_primary: {
+        Args: { _helper: string; _reason: string; _subject: string }
+        Returns: string
+      }
+      wifs_support_remove_helper: {
+        Args: { _helper: string; _reason: string; _subject: string }
+        Returns: string
+      }
+      wifs_support_transfer_helper: {
+        Args: {
+          _new_helper: string
+          _old_helper: string
+          _reason: string
+          _subject: string
+        }
+        Returns: string
       }
       wifs_target_people: {
         Args: Record<PropertyKey, never>
