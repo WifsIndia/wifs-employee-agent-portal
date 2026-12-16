@@ -50,3 +50,4 @@
 - [x] Store who closed an assignment and the required closure reason without overwriting its original reason.
 - [x] Add visibility-scoped reads and atomic Admin/Super Admin add, remove, transfer, primary-change and history functions.
 - [x] Verify database function contracts and preserve current assignment rows; no assignment records were created.
+- [x] Add the optional searchable Support Helpers and primary-helper controls to the shared user editor; keep reporting managers separate.

@@ -351,6 +351,13 @@
       "when": 1797441664847,
       "tag": "0049_support_assignment_transaction_smoke_test",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797441900121,
+      "tag": "0050_preserve_support_helpers_when_primary_changes",
+      "breakpoints": true
     }
   ]
 }

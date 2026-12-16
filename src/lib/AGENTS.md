@@ -1,0 +1,2 @@
+# Support assignment UI
+- Keep the support-helper diff planner in `support-assignment-plan.ts` and save only through the authenticated support RPCs; this keeps it testable and separate from reporting history.
