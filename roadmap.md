@@ -37,7 +37,8 @@
 - [ ] Verify build and desktop/phone readability with no sideways overflow.
 
 # Phase 2 – Reporting hierarchy and history
-- [ ] Enforce role-specific manager eligibility, self/cycle prevention and Admin/Super Admin-only changes.
-- [ ] Preserve current links and backfill reasoned, read-only reporting history.
-- [ ] Update user editing, bulk-import assignment and user-role changes to use transactional reporting validation.
-- [ ] Test all eight role rules, cycle prevention, multiple managers, primary sync and history behavior.
+- [x] Enforce role-specific manager eligibility, self/cycle prevention and Admin/Super Admin-only changes.
+- [x] Preserve current links and backfill reasoned, read-only reporting history.
+- [x] Update user editing, bulk-import assignment and user-role changes to use transactional reporting validation.
+- [x] Test the eight-role matrix, self/indirect cycles, manager-set/primary changes and history invariants; full suite passed.
+- [ ] Live role-session and reassignment-history checks — no temporary accounts or real reporting links were created or changed.

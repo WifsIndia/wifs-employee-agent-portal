@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, NativeSelect } from "@/components/settings/shared";
 import { MultiSearchSelect, SearchSelect } from "@/components/ui/search-select";
@@ -13,6 +14,7 @@ import { EMPLOYMENT_TYPES, MIN_PASSWORD, ROLE_LABELS } from "@/lib/employment";
 import { useServerFn } from "@tanstack/react-start";
 import { updateCredentials } from "@/lib/employees.functions";
 import { CompanyManagerLinks, PartnerCodesEditor } from "@/components/partners/UserPartnerLinks";
+import { isReportingManagerAllowed, reportingAssignmentsChanged } from "@/lib/reporting";
 
 export const ASSIGNABLE_ROLES: AppRole[] = ["employee", "agent", "ado", "manager", "hr", "admin", "company_manager"];
 export const ROLE_ORDER: AppRole[] = ["super_admin", "admin", "hr", "manager", "ado", "agent", "employee", "company_manager"];
@@ -36,7 +38,8 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
   const [f, setF] = useState(row);
   const [companies, setCompanies] = useState<string[]>([]);
   const [locIds, setLocIds] = useState<string[]>([]);
-  const [managers, setManagers] = useState<string[]>([]);
+  const [managers, setManagers] = useState<string[]>(row.manager_id ? [row.manager_id] : []);
+  const [reportingReason, setReportingReason] = useState("");
   const canLoc = isSuper || (isAdmin && !isSelf);
   const canPolicy = isSuper || (hasRole("admin", "hr") && !isSelf);
   const [comp, setComp] = useState({ basic_salary: 0, allowances: 0, deductions: 0, payment_mode: "bank", bank_name: "", account_holder: "", account_number: "", ifsc: "", upi_id: "", paid_leave_allowance: "", bond: "", employment_description: "" });
@@ -61,6 +64,18 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
       return { depts: d.data ?? [], locs: l.data ?? [], companies: c.data ?? [], mine: (uc.data ?? []).map((x) => x.company_id), policies: lp.data ?? [], myLocs: (el.data ?? []).map((x) => x.location_id), comp: ec.data, managers: (em.data ?? []).map((x) => x.manager_id) };
     },
   });
+  const history = useQuery({
+    queryKey: ["reporting-history", row.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reporting_history")
+        .select("id, manager_id, is_primary, start_date, end_date, created_by, reason, created_at")
+        .eq("employee_id", row.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   useEffect(() => {
     if (!meta.data) return;
     setCompanies(meta.data.mine);
@@ -74,13 +89,22 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
     }
   }, [meta.data]);
 
-  // Agents report to an ADO; everyone else to a manager-level person.
   const supervisors = people.filter((p) =>
-    p.id !== row.id && (f.role === "agent" ? p.role === "ado" : !["employee", "agent"].includes(p.role)),
+    p.id !== row.id && (isReportingManagerAllowed(f.role, p.role) || managers.includes(p.id)),
   );
 
-  const canManagers = isSuper || (hasRole("admin", "hr") && !isSelf);
+  const canManagers = isAdmin && (!isSelf || isSuper);
+  const currentManagerIds = Array.from(new Set([...(row.manager_id ? [row.manager_id] : []), ...(meta.data?.managers ?? [])]));
+  const reportingChanged = canManagers && reportingAssignmentsChanged(row.manager_id, currentManagerIds, managers);
+  const incompatibleManagers = managers.filter((id) => {
+    const assigned = people.find((person) => person.id === id);
+    return assigned && !isReportingManagerAllowed(f.role, assigned.role);
+  });
   const save = async () => {
+    if (reportingChanged && !reportingReason.trim()) {
+      toast.error("Enter a reason for changing reporting managers.");
+      return;
+    }
     setSaving(true);
     try {
       const upd: Database["public"]["Tables"]["profiles"]["Update"] = {
@@ -103,19 +127,34 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         };
         if (Object.keys(creds).length > 1) await setCreds({ data: creds });
       }
-      if (canManagers) upd.manager_id = managers[0] ?? null;
       if (isSuper) { upd.location_id = f.location_id || null; upd.employment_type = f.employment_type || "full_time"; }
       if (canPolicy && (f.leave_policy_id ?? null) !== (row.leave_policy_id ?? null)) upd.leave_policy_id = f.leave_policy_id || null;
+
+      const nextRole = canRole && f.role !== row.role ? f.role : null;
+      if (reportingChanged || nextRole) {
+        const args: Database["public"]["Functions"]["wifs_update_user_reporting"]["Args"] = {
+          _employee: row.id,
+          _manager_ids: canManagers ? managers : currentManagerIds,
+          _reason: reportingChanged ? reportingReason.trim() : "",
+          ...(nextRole ? { _new_role: nextRole } : {}),
+        };
+        const { error: reportingError } = await supabase.rpc("wifs_update_user_reporting", args);
+        if (reportingError) {
+          const message = reportingError.message;
+          if (message.includes("REPORTING_REASON_REQUIRED")) throw new Error("Enter a reason for changing reporting managers.");
+          if (message.includes("REPORTING_CYCLE")) throw new Error("This reporting change would create a circular reporting chain.");
+          if (message.includes("REPORTING_ROLE_CHANGE_CONFLICT")) throw new Error("This role cannot be used while the user's current reporting links remain assigned.");
+          if (message.includes("INVALID_REPORTING_MANAGER")) throw new Error("Choose reporting managers allowed for this user's role.");
+          if (message.includes("ONLY_SUPER_ADMIN")) throw new Error("Only Super Admin can assign the Super Admin role.");
+          if (message.includes("SUPER_ADMIN_PROTECTED")) throw new Error("The Super Admin role cannot be changed here.");
+          if (message.includes("REPORTING_CHANGE_NOT_ALLOWED")) throw new Error("Only Admin or Super Admin can change reporting managers.");
+          throw new Error("Could not save reporting managers or role.");
+        }
+      }
       const { data: saved, error } = await supabase.from("profiles").update(upd).eq("id", row.id).select("id, leave_policy_id");
       if (error) throw new Error(error.code === "23505" ? "That username is already taken." : error.message.includes("NOT_ALLOWED_LEAVE_POLICY") ? "You don't have permission to assign this user's leave policy." : "Could not save user details.");
       if (!saved?.length) throw new Error("You don't have permission to update this user.");
       if ("leave_policy_id" in upd && saved[0]!.leave_policy_id !== upd.leave_policy_id) throw new Error("The leave policy could not be saved.");
-
-      if (canRole && f.role !== row.role) {
-        await supabase.from("user_roles").delete().eq("user_id", row.id).neq("role", "super_admin");
-        const r = await supabase.from("user_roles").insert({ user_id: row.id, role: f.role });
-        if (r.error) throw new Error("Could not change role.");
-      }
 
       if (isAdmin && !isSelf || isSuper) {
         const before = new Set(meta.data?.mine ?? []);
@@ -124,15 +163,6 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         const remove = [...before].filter((c) => !after.has(c));
         if (add.length) { const r = await supabase.from("user_companies").insert(add); if (r.error) throw new Error("Could not update companies."); }
         if (remove.length) await supabase.from("user_companies").delete().eq("user_id", row.id).in("company_id", remove);
-      }
-
-      if (canManagers) {
-        const before = new Set(meta.data?.managers ?? []);
-        const after = new Set(managers);
-        const add = managers.filter((m) => !before.has(m)).map((manager_id) => ({ employee_id: row.id, manager_id }));
-        const remove = [...before].filter((m) => !after.has(m));
-        if (add.length) { const r = await supabase.from("employee_managers").upsert(add, { onConflict: "employee_id,manager_id", ignoreDuplicates: true }); if (r.error) throw new Error("Could not update reporting managers."); }
-        if (remove.length) { const r = await supabase.from("employee_managers").delete().eq("employee_id", row.id).in("manager_id", remove); if (r.error) throw new Error("Could not update reporting managers."); }
       }
 
       if (canLoc) {
@@ -154,7 +184,7 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
         const r = await supabase.from("employee_compensation").upsert({ employee_id: row.id, ...comp, bank_name: comp.bank_name || null, account_holder: comp.account_holder || null, account_number: comp.account_number || null, ifsc: comp.ifsc || null, upi_id: comp.upi_id || null, paid_leave_allowance: comp.paid_leave_allowance === "" ? null : Number(comp.paid_leave_allowance), bond: comp.bond.trim() || null, employment_description: comp.employment_description.trim() || null });
         if (r.error) throw new Error("Could not save salary details.");
       }
-      for (const k of ["team-links", "my-assignments", "leave-balances", "my-leave-policy", "people", "emp-edit-meta"]) qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ["team-links", "my-assignments", "leave-balances", "my-leave-policy", "people", "emp-edit-meta", "reporting-history", "employees"]) qc.invalidateQueries({ queryKey: [k] });
       toast.success("User updated");
       onSaved();
     } catch (e) {
@@ -194,10 +224,12 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
           <Field label={f.role === "agent" ? "Assigned ADOs / reporting managers" : "Reporting managers"} className="sm:col-span-2">
             <MultiSearchSelect byRole aria-label="Reporting managers" disabled={!canManagers} value={managers} onChange={setManagers}
               placeholder="Search users…"
-              options={supervisors.map((m) => ({ value: m.id, label: m.full_name, hint: ROLE_LABELS[m.role] }))} />
+              options={supervisors.map((m) => ({ value: m.id, label: m.full_name, hint: `${ROLE_LABELS[m.role]}${managers.includes(m.id) && !isReportingManagerAllowed(f.role, m.role) ? " · existing link" : ""}` }))} />
             <p className="text-xs text-muted-foreground">
-              {canManagers ? "Each selected person sees this user in their Team. The first one is the primary manager." : "Only HR or Admin can change reporting managers."}
+              {canManagers ? "The first selected person is the primary manager. Choose people allowed for this user's role." : "Only Admin or Super Admin can change reporting managers."}
             </p>
+            {incompatibleManagers.length > 0 && <p className="text-xs text-muted-foreground">Some existing links do not match this role's rules. They are preserved until you change them; role changes must use valid links.</p>}
+            {reportingChanged && <Field label="Reason for reporting change"><Textarea maxLength={1000} value={reportingReason} onChange={(event) => setReportingReason(event.target.value)} placeholder="Why are these reporting managers changing?" /></Field>}
           </Field>
           <Field label="Status">
             <NativeSelect value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as EmpRow["status"] })}>
@@ -267,8 +299,24 @@ export function EmployeeEditDialog({ row, people, onClose, onSaved }: {
               <Field label="Employment description" className="sm:col-span-3"><textarea maxLength={2000} rows={3} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={comp.employment_description} onChange={(e) => setComp({ ...comp, employment_description: e.target.value })} /></Field>
             </div>
           )}
+          <section className="space-y-2 border-t border-border pt-3 sm:col-span-2" aria-label="Reporting history">
+            <h3 className="text-sm font-medium">Reporting history</h3>
+            {history.isLoading ? <p className="text-xs text-muted-foreground">Loading history…</p> : history.error ? <p className="text-xs text-muted-foreground">History is unavailable.</p> : history.data?.length ? (
+              <ol className="space-y-2">
+                {history.data.map((entry) => (
+                  <li key={entry.id} className="border-l-2 border-border pl-3 text-xs">
+                    <p className="font-medium">{people.find((person) => person.id === entry.manager_id)?.full_name ?? "User not available"} · {entry.is_primary ? "Primary" : "Additional"}</p>
+                    <p className="text-muted-foreground">{entry.start_date} – {entry.end_date ?? "Current"}</p>
+                    <p>{entry.reason}</p>
+                    <p className="text-muted-foreground">Recorded {new Date(entry.created_at).toLocaleString()} by {people.find((person) => person.id === entry.created_by)?.full_name ?? "Earlier record"}</p>
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="text-xs text-muted-foreground">No reporting history.</p>}
+          </section>
         </div>
-        <Button onClick={save} disabled={saving}>Save changes</Button>
+        {canManagers && meta.isError && <p className="text-xs text-destructive">Reporting details could not be loaded. Try again before saving.</p>}
+        <Button onClick={save} disabled={saving || (canManagers && !meta.isSuccess) || (reportingChanged && !reportingReason.trim())}>Save changes</Button>
       </DialogContent>
     </Dialog>
   );

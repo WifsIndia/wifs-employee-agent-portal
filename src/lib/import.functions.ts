@@ -102,7 +102,7 @@ export const importUsers = createServerFn({ method: "POST" })
       if (username) seen.user.set(username, seen.user.get(username) ?? i);
       const ok = !errors.length && !dups.length && role && et;
       plans.push(ok ? { email, username, full_name, role, managers: [...new Set(managers)], locations: [...new Set(locations)], companies: [...new Set(companies)], salary,
-        profile: { employee_code: code || null, phone: phone || null, joining_date: joining, department_id: dept, designation: r["designation"]?.trim() || null, employment_type: et ?? "full_time", manager_id: managers[0] ?? null, location_id: locations[0] ?? null } } : null);
+        profile: { employee_code: code || null, phone: phone || null, joining_date: joining, department_id: dept, designation: r["designation"]?.trim() || null, employment_type: et ?? "full_time", location_id: locations[0] ?? null } } : null);
       return { row: i, label: full_name || email || `Row ${i + 2}`, status: errors.length ? "invalid" : dups.length ? "duplicate" : "valid", errors: [...errors, ...dups] };
     });
 
@@ -124,10 +124,14 @@ export const importUsers = createServerFn({ method: "POST" })
         step(await supabaseAdmin.from("user_roles").insert({ user_id: uid, role: plan.role }), "role");
         // Organisation fields are written as the signed-in admin so the existing profile guard and permissions apply.
         step(await db.from("profiles").update(plan.profile).eq("id", uid), "employment details");
-        if (plan.managers.length) step(await db.from("employee_managers").upsert(plan.managers.filter((m) => m !== uid).map((m) => ({ employee_id: uid, manager_id: m })), { onConflict: "employee_id,manager_id", ignoreDuplicates: true }), "reporting managers");
         if (plan.locations.length) step(await db.from("employee_locations").upsert(plan.locations.map((x) => ({ user_id: uid, location_id: x })), { onConflict: "user_id,location_id", ignoreDuplicates: true }), "office locations");
         if (plan.companies.length) step(await db.from("user_companies").insert(plan.companies.map((x) => ({ user_id: uid, company_id: x }))), "companies");
         if (plan.salary !== null) step(await db.from("employee_compensation").upsert({ employee_id: uid, basic_salary: plan.salary }), "salary");
+        if (plan.managers.length) step(await db.rpc("wifs_update_user_reporting", {
+          _employee: uid,
+          _manager_ids: plan.managers,
+          _reason: "Initial reporting assignment during user import",
+        }), "reporting managers");
         res.status = "imported"; imported++;
       } catch (e) {
         await supabaseAdmin.auth.admin.deleteUser(uid); // roll back this row completely
