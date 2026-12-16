@@ -316,6 +316,13 @@
       "when": 1796807180155,
       "tag": "0044_customer_history_read_only_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797440034439,
+      "tag": "0045_reporting_hierarchy_history",
+      "breakpoints": true
     }
   ]
 }

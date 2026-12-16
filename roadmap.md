@@ -35,3 +35,9 @@
 - [ ] Apply approved color meanings: orange brand only; blue Leads; teal Customers; green Targets; purple Tasks; indigo Attendance/people; amber warnings; red errors.
 - [ ] Restyle shared theme, shell, dashboard, forms, tables, badges, login, and page headers without changing behavior or copy.
 - [ ] Verify build and desktop/phone readability with no sideways overflow.
+
+# Phase 2 – Reporting hierarchy and history
+- [ ] Enforce role-specific manager eligibility, self/cycle prevention and Admin/Super Admin-only changes.
+- [ ] Preserve current links and backfill reasoned, read-only reporting history.
+- [ ] Update user editing, bulk-import assignment and user-role changes to use transactional reporting validation.
+- [ ] Test all eight role rules, cycle prevention, multiple managers, primary sync and history behavior.

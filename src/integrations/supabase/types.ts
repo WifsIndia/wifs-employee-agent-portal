@@ -2052,6 +2052,65 @@ export type Database = {
           },
         ]
       }
+      reporting_history: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          employee_id: string
+          end_date: string | null
+          id: string
+          is_primary: boolean
+          manager_id: string
+          reason: string
+          start_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          employee_id: string
+          end_date?: string | null
+          id?: string
+          is_primary: boolean
+          manager_id: string
+          reason: string
+          start_date?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          employee_id?: string
+          end_date?: string | null
+          id?: string
+          is_primary?: boolean
+          manager_id?: string
+          reason?: string
+          start_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reporting_history_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reporting_history_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reporting_history_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       role_permissions: {
         Row: {
           can_approve: boolean
@@ -3062,6 +3121,29 @@ export type Database = {
         Returns: Json
       }
       wifs_record_follow_up: { Args: { _payload: Json }; Returns: string }
+      wifs_reporting_role: {
+        Args: { _user: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      wifs_reporting_role_after_change: {
+        Args: {
+          _add_role: Database["public"]["Enums"]["app_role"]
+          _remove_role: Database["public"]["Enums"]["app_role"]
+          _user: string
+        }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      wifs_reporting_role_allowed: {
+        Args: {
+          _employee_role: Database["public"]["Enums"]["app_role"]
+          _manager_role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: boolean
+      }
+      wifs_reporting_would_cycle: {
+        Args: { _employee: string; _manager: string }
+        Returns: boolean
+      }
       wifs_reschedule_follow_up: {
         Args: {
           _follow_up: string
@@ -3097,6 +3179,15 @@ export type Database = {
       wifs_target_visible: {
         Args: { _actor: string; _emp: string }
         Returns: boolean
+      }
+      wifs_update_user_reporting: {
+        Args: {
+          _employee: string
+          _manager_ids: string[]
+          _new_role?: Database["public"]["Enums"]["app_role"]
+          _reason: string
+        }
+        Returns: Json
       }
       wifs_uses_hierarchy: { Args: { _u: string }; Returns: boolean }
       working_day_count: {
